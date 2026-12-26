@@ -1,0 +1,6 @@
+{
+  "name": "my-land-3d",
+  "private": true,
+  "scripts": { "build": "node build.mjs && mv my-land-3d.html .." },
+  "dependencies": { "esbuild": "^0.28.2", "three": "^0.188.0" }
+}

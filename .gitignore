@@ -1,0 +1,10 @@
+# Nothing is shared unless it is listed here, so private photos and videos stay on this laptop
+/*
+!/.gitignore
+!/.vercelignore
+!/vercel.json
+!/my-land-3d.html
+!/3d-source/
+node_modules/
+.DS_Store
+.vercel
