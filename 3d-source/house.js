@@ -6,9 +6,9 @@ export const AXIS = 12, ROW = 58;                        // the main door stands
 
 /* Two forms are shown: wide = 1, and wide = 2 with a first floor on it. (wide = 0, the older one with a 6 ft lane beside Monu, is kept here but not shown.) wide = 1: no lane; stairs, kitchen and
    washroom 2 move over to Monu's side (X), and hall and verandah get that width. Then those rooms and bedroom 2 have no window of their own,
-   so each gets a raised glass box in the roof (SKY). wide = 2: the same with a first floor, which stays 6 ft back from Monu; that strip is the
-   balcony, and the glass boxes stand on it, so the light below is never built over. */
-export const SKY = [[35.25, 60, 38.2, 68], [35.25, 77, 38.2, 80.5], [33.3, 86, 36.2, 97]], TOP2 = 26;      // x0, z0, x1, z1 over kitchen, washroom, bedroom 2; ceiling of the first floor
+   so each gets a sheet of glass in the roof (SKY). wide = 2: the same with a first floor, which stays 6 ft back from Monu; that strip is the
+   balcony, and the roof glass lies in it, so the light below is never built over. */
+export const SKY = [[33.3, 63.5, 36, 71.5], [33.3, 77, 36, 80.5], [33.3, 86, 36, 97]], TOP2 = 26;      // x0, z0, x1, z1 over kitchen, washroom, bedroom 2; ceiling of the first floor
 /* walls of the first floor, same order as WALLS below; heights are counted from the upper floor */
 export const UPPER = [
   [6.75, 57.25, 24, 58, [[8.6, 13.6, 2.5, 8.5, 'win'], [15.6, 19.6, 0, 8.5, 'door', { hinge: 1, into: 1 }]]],
@@ -87,6 +87,8 @@ export function buildHouse(T, wide = false) {
   for (const [x0, z0, x1, z1, open] of WALLS) { const alongX = x1 - x0 > z1 - z0, a = alongX ? 2 : 0;
     panel('white', a, [x0, B, z0], [x1 === 39 ? EDGE : x1, CE, z1], open.map(([s, e, lo, hi]) => [s, e, lo ? FL + lo : B, FL + hi]), {});
     for (const [s, e, lo, hi, kind, o = {}] of open) fit(alongX, x0, z0, x1, z1, s, e, FL + lo, FL + hi, kind, o); }
+  /* one plain face over the whole outside beside Monu, so the joints between the wall pieces never show as thin lines */
+  if (wide) for (const [z0, z1, top] of [[47.25, 58, two ? TOP2 : 23], [58, 100, 15.2]]) { panel('white', 0, [EDGE, B, z0], [EDGE + .015, CE, z1], [], { free: 1, thin: 1 }); panel('white', 0, [EDGE + .015, CE - .3, z0], [EDGE + .03, top, z1], [], { free: 1, thin: 1, roof: 1 }); }
   /* smooth lining on our own boundary walls where they close the rooms */
   for (const [a, lo, hi] of [...(wide ? [[0, [38.22, B, 48], [38.25, CE, 57.25]], [0, [38.22, B, 58], [38.25, CE, 73]], [0, [38.22, B, 73.75], [38.25, CE, 83.75]]] : []), [2, [12.25, B, 99.2], [16.75, CE, 99.25]], [2, [17.25, B, 99.2], [38.25, CE, 99.25]], [0, [12.2, B, 99.75], [12.25, CE, 108.75]], [2, [-1.25, B, 108.7], [12.2, CE, 108.75]]]) panel('white', a, lo, hi, [], { free: 1 });
 
@@ -167,14 +169,12 @@ export function buildHouse(T, wide = false) {
   /* low wall around the roof; in front of it is the later balcony */
   const guard = (x0, z0, x1, z1, y = RT + 2.6) => { block('white', x0, RT, z0, x1, y, z1, up); trim('frame', x0 - .06, y, z0 - .06, x1 + .06, y + .12, z1 + .06, up); solids.push({ x0, y0: RT, z0, x1, y1: RT + 6.5, z1, roof: 1 }); };      // nobody can jump off the roof
   guard(6.75, 47.25, 7.15, two ? 57.25 : 84.15); guard(7.15, 47.25, 17.25 + X, 47.65); guard(OUT - .4, 58, OUT, 84.15); if (!wide) guard(32.25, 83.75, 39, 84.15); guard(38.6, 84.15, EDGE, 99.25); guard(two ? 33 : 12.25, 98.85, 38.6, 99.25); if (!two) { guard(11.85, 98.85, 12.25, 108.75); guard(-2, 108.35, 11.85, 108.75); guard(-2, 83.75, -1.6, 108.35); guard(-1.6, 83.75, 6.75, 84.15); }
-  /* glass boxes on the roof over the rooms without a window: a low white wall, glass sides that open for the warm air, glass on top, and
-     black rods across the opening so nobody can climb in */
-  for (const [x0, z0, x1, z1] of sky) { const K = .24, q = up, y0 = RT + .6, y1 = RT + 1.84, y2 = RT + 2, n = Math.max(1, Math.round((z1 - z0) / 2.7)), d = (z1 - z0) / n;
-    for (const [a, c, b, e] of [[x0 - K, z0 - K, x0, z1 + K], [x1, z0 - K, x1 + K, z1 + K], [x0, z0 - K, x1, z0], [x0, z1, x1, z1 + K]]) { block('white', a, RT, c, b, y0, e, q); trim('teak', a - .04, y1, c - .04, b + .04, y2, e + .04, q); }
-    for (let i = 0; i <= n; i++) { const z = z0 + i * d, a = i ? i === n ? z : z - K / 2 : z - K, b = a + K; for (const x of [x0 - K, x1]) trim('teak', x, y0, a, x + K, y1, b, { ...q, upright: 1, tint: i }); if (i && i < n) trim('teak', x0, y1, a, x1, y2, b, { ...q, tint: i }); }
-    for (const x of [x0 - K / 2, x1 + K / 2]) trim('glass', x - .012, y0, z0, x + .012, y1, z1, { ...q, grain: 0 }); for (const z of [z0 - K / 2, z1 + K / 2]) trim('glass', x0, y0, z - .012, x1, y1, z + .012, { ...q, grain: 0 });
-    trim('glass', x0, y1 + .07, z0, x1, y1 + .094, z1, { ...q, grain: 0 }); const m = Math.round((z1 - z0) / .42); for (let i = 1; i < m; i++) { const z = z0 + (z1 - z0) * i / m; trim('iron', x0, CE + .22, z - .022, x1, CE + .264, z + .022, { ...q, grain: 0 }); }
-    solids.push({ x0: x0 - K, y0: RT, z0: z0 - K, x1: x1 + K, y1: y2, z1: z1 + K, roof: 1, pane: 1 }); }
+  /* roof glass over the rooms without a window: a low white wall that keeps the rain out, and one closed sheet of glass on it. Nothing opens, so no snake or insect gets in */
+  for (const [x0, z0, x1, z1] of sky) { const K = .24, y = RT + 1, g = .07;
+    for (const [a, c, b, e] of [[x0 - K, z0 - K, x0, z1 + K], [x1, z0 - K, x1 + K, z1 + K], [x0, z0 - K, x1, z0], [x0, z1, x1, z1 + K]]) block('white', a, RT, c, b, y, e, up);
+    trim('skyglass', x0 - K + g, y + .03, z0 - K + g, x1 + K - g, y + .07, z1 + K - g, { ...up, grain: 0 }); const n = Math.ceil((z1 - z0) / 4); for (let i = 1; i < n; i++) { const z = z0 + (z1 - z0) * i / n; trim('iron', x0 - K + g, y + .02, z - .03, x1 + K - g, y + .09, z + .03, { ...up, grain: 0 }); }      // tinted a little, so it is seen; long ones are two or three sheets
+    for (const [a, c, b, e] of [[x0 - K, z0 - K, x0 - K + g, z1 + K], [x1 + K - g, z0 - K, x1 + K, z1 + K], [x0 - K + g, z0 - K, x1 + K - g, z0 - K + g], [x0 - K + g, z1 + K - g, x1 + K - g, z1 + K]]) trim('iron', a, y, c, b, y + .09, e, { ...up, grain: 0 });      // thin metal edge that holds it down
+    solids.push({ x0: x0 - K, y0: RT, z0: z0 - K, x1: x1 + K, y1: RT + 2, z1: z1 + K, roof: 1, pane: 1 }); }      // nobody walks on it
   /* the first floor: the same rooms once more, but only as wide as the house with the lane, so 6 ft along Monu stay open as a balcony. The big
      door at the top of the stairs opens into a small lobby; from there you go to the hall or out to that balcony. w = wall with openings, heights from the upper floor */
   function upstairs(w, upper) { const C2 = TOP2, R2 = 33, fl = (mat, x0, z0, x1, z1, holes = []) => panel(mat, 1, [x0, RT - .02, z0], [x1, RT + .02, z1], holes, { sides: 0 });
@@ -210,8 +210,8 @@ export function buildHouse(T, wide = false) {
   for (const x of [20, 24.6, 29.2]) for (const z of [50.25, 55.25]) lamps.push([x + X, two ? TOP2 - .01 : 22.99, z, 1]); lamps.push([19.4 + X, RT - .51, 50.25], [19.4 + X, RT - .51, 55.25]);
 
   /* things around the house that block or throw light, only for the light calculation */
-  const env = [[0, 34, .75, 77, 7], [38.25, 34, 39, 83.75, 7], [-18.5, 77, .75, 77.75, 15], [-18.5, 77.75, -17.75, 109.5, 15], [-17.75, 108.75, 13, 109.5, 15], [12.25, 99.25, 13, 108.75, 15], [13, 99.25, 39, 100, 15], [-20, 36, -.3, 76.5, 12.5], [14, 101, 45, 130, 12], [-45, 78, -19, 112, 12], [-17.75, 77.75, .75, 79.75, 9.5, 'leaf'], [-17.75, 79.75, -14.75, 108.75, 9.5, 'leaf']];
-  const ground = [[-60, -60, 90, 33, 'land'], [.75, 33, 38.25, 43.4, 'land'], [3.5, 43.4, 36, 47.25, 'pave'], [.75, 43.4, 3.5, 83.75, 'land'], [-17.75, 77.75, .75, 79.25, 'land'], [-17.75, 79.25, -5.5, 108.75, 'land'], [-5.5, 99.75, -2, 108.75, 'land'], [3.5, 47.25, 6.75, 83.75, 'pave'], [-5.5, 79.25, 3.5, 83.75, 'pave'], [-5.5, 83.75, -2, 99.75, 'pave'], [32.25, 47.25, 36, 83.75, 'pave'], [36, 43.4, 38.25, 83.75, 'land']];
+  const env = [[0, 34, .75, 77, 13], [38.25, 34, 39, 83.75, 7], [-18.5, 77, .75, 77.75, 15], [-18.5, 77.75, -17.75, 109.5, 15], [-17.75, 108.75, 13, 109.5, 15], [12.25, 99.25, 13, 108.75, 15], [13, 99.25, 39, 100, 15], [-20, 36, -.3, 76.5, 12.5], [14, 101, 45, 130, 12], [-45, 78, -19, 112, 12], [-17.75, 77.75, .75, 79.75, 9.5, 'leaf'], [-17.75, 79.75, -14.75, 108.75, 9.5, 'leaf']];
+  const ground = [[-60, -60, 90, 33, 'land'], [.75, 33, 38.25, 43.4, 'land'], [3.5, 43.4, 36, 47.25, 'pave'], [.75, 43.4, 3.5, 83.75, 'land'], [-17.75, 77.75, .75, 79.25, 'land'], [-17.75, 79.25, -5.5, 108.75, 'land'], [-5.5, 99.75, -2, 108.75, 'land'], [3.5, 47.25, 6.75, 83.75, 'pave'], [-5.5, 79.25, 3.5, 83.75, 'pave'], [-5.5, 83.75, -2, 99.75, 'pave'], [36, 43.4, 38.25, 47.25, 'land']];
   const cast = [...env.map(([x0, z0, x1, z1, h, mat = 'outside']) => ({ lo: [x0, 0, z0], hi: [x1, h, z1], mat })), ...ground.map(([x0, z0, x1, z1, mat]) => ({ lo: [x0, -1, z0], hi: [x1, .02, z1], mat, flat: 1 }))];
   return { panels, boxes, solids, loose, doors, lathes, lamps, cast, tris, UV };
 }

@@ -13,8 +13,8 @@ export function buildRooms({ T, load, parent, roof }) {
   add('stone', { map: stone, color: '#6f7070', roughness: .5 }); add('granite', { color: '#1b1c1d', roughness: .28 }); add('plinth', { color: '#7d7e7c', roughness: .8 });
   add('wash', { color: '#c9cbc8', roughness: .35 }); add('steel', { color: '#c8cacb', roughness: .28, metalness: .9 }); add('iron', { color: '#1c1c1d', roughness: .5, metalness: .4 }); add('brass', { color: '#b98d45', roughness: .35, metalness: .75 });
   add('lamp', { color: '#fff', emissive: '#fff4dc', emissiveIntensity: .9 });
-  add('glass', { color: '#cfe0e2', roughness: .04, metalness: 0, transparent: true, opacity: .2, depthWrite: false }); add('milk', { color: '#eef2f1', roughness: .5, transparent: true, opacity: .93 });
-  const SHINY = ['dark', 'oxide', 'granite', 'stone', 'wash', 'teak', 'steel', 'brass', 'glass', 'frame', 'iron'];
+  add('glass', { color: '#cfe0e2', roughness: .04, metalness: 0, transparent: true, opacity: .2, depthWrite: false }); add('skyglass', { color: '#8fb9c9', roughness: .06, metalness: 0, transparent: true, opacity: .5, depthWrite: false }); add('milk', { color: '#eef2f1', roughness: .5, transparent: true, opacity: .93 });
+  const SHINY = ['dark', 'oxide', 'granite', 'stone', 'wash', 'teak', 'steel', 'brass', 'glass', 'skyglass', 'frame', 'iron'];
 
   /* the stored light replaces the flat sky light of the scene; sun and shadows stay live */
   const bake = sh => { sh.uniforms.lift = LIFT;
@@ -28,7 +28,7 @@ export function buildRooms({ T, load, parent, roof }) {
   const make = (wide, light) => { const here = new T.Group(), above = new T.Group(); parent.add(here); roof.add(above); const { H, sets } = houseMeshes(T, false, wide), doors = H.doors.map(d => { const g = new T.Group(); g.position.set(...d.pivot); (d.roof ? above : here).add(g); return { ...d, g, now: 0, sign: d.side * (d.alongX ? -d.turn : d.turn) }; }); let at = 0;
   for (const s of sets) { const n = s.pos.length / 3, [name, door] = s.key.split('@'), top = name.endsWith('^'), mat = M[name.replace('^', '')], g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(s.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(s.nrm, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(s.uv, 2)); g.setAttribute('shade', new T.Float32BufferAttribute(s.shade, 1));
-    g.setAttribute('bake', new T.BufferAttribute(light.slice(at * 4, (at + n) * 4), 4, true)); at += n; g.setIndex(s.idx); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !['glass', 'milk', 'lamp', 'brass'].includes(name.replace('^', '')) && !mat.transparent; m.raycast = () => {};
+    g.setAttribute('bake', new T.BufferAttribute(light.slice(at * 4, (at + n) * 4), 4, true)); at += n; g.setIndex(s.idx); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !['glass', 'skyglass', 'milk', 'lamp', 'brass'].includes(name.replace('^', '')) && !mat.transparent; m.raycast = () => {};
     if (mat.transparent) m.renderOrder = 2; if (door) { g.translate(...doors[door].pivot.map(x => -x)); doors[door].g.add(m); } else (top ? above : here).add(m); }
   if (at * 4 !== light.length) console.error('stored light does not fit the house: run bake.mjs again', at * 4, light.length);
 
