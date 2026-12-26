@@ -176,7 +176,7 @@ seed = 770346755;                      // keeps the shed, poles and trees exactl
 
 /* ---------- building blocks ---------- */
 const group = n => { const g = new T.Group(); g.name = n; scene.add(g); return g; };
-const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey'), roof = new T.Group(), roomNames = group('roomNames');      // mine = my house; grey = the old cement wall and other things my house replaces
+const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), grey = group('grey'), roof = new T.Group(), roomNames = group('roomNames');      // mine = my house; grey = the old cement wall and other things my house replaces
 grey.visible = false; mine.add(roof); roomNames.visible = false;
 monuLater.visible = false;
 
@@ -338,7 +338,7 @@ let leaf; const trunks = [];
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
 
 own(733, () => buildGarden({ T, R, trees, leaf }));
-let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, screen: bamboo, roof, load }); });
+let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, roof, load }); });
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
@@ -435,7 +435,7 @@ $('#total').textContent = Math.round(area(LAND)).toLocaleString('en-IN'); $('#bu
 /* ---------- walking: everything you can bump into or step on ---------- */
 const solids = [];
 { const b = new T.Box3(), add = (x0, y0, z0, x1, y1, z1, on) => solids.push({ x0, y0, z0, x1, y1, z1, on }); scene.updateMatrixWorld(true);
-  for (const g of [world, monuNow, monuLater, mine, bamboo, grey]) g.traverse(m => {
+  for (const g of [world, monuNow, monuLater, mine, grey]) g.traverse(m => {
     if (!m.isMesh || m.isInstancedMesh || !['BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'ExtrudeGeometry'].includes(m.geometry.type) || (m.geometry.parameters.radiusTop || 1) < .05) return;   // wires do not stop you
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
@@ -486,7 +486,7 @@ let tap = null;                        // a plain click on the scene (not a drag
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
 const LAYERS = { sizes, names, trees, shed, mine, roof };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; $('#roof').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
