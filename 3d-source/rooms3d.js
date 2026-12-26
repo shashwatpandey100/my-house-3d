@@ -35,6 +35,6 @@ export function buildRooms({ T, load, parent, roof }) {
   /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
   const cells = new Map(), key = (x, y, z) => Math.round(x / 2) + ',' + Math.round(y / 3) + ',' + Math.round(z / 2); { let a = 0; for (const s of sets) { const n = s.pos.length / 3; if (/^(dark|oxide|stone|wash|granite)\^?$/.test(s.key)) for (let i = 0; i < n; i++) if (s.nrm[i * 3 + 1] > .9) { const j = (a + i) * 4, l = [0, 1, 2].reduce((t, k) => t + 2 * (light[j + k] / 255) ** 2 / 3, 0), q = key(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]), c = cells.get(q) || [0, 0]; c[0] += l; c[1]++; cells.set(q, c); } a += n; } }
   const probe = (x, y, z) => { if (!parent.visible || LIFT.value) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
-  return { H, doors, probe, ROOMS: plan(wide).ROOMS, on: () => here.visible, show: v => { here.visible = above.visible = v; } }; };
+  return { H, doors, probe, here, ...plan(wide), on: () => here.visible, show: v => { here.visible = above.visible = v; } }; };
   const all = [make(false, lightLane), make(true, lightWide)], rooms = { all, now: all[0], wide: false, M, SHINY, probe: (...p) => rooms.now.probe(...p), pick: wide => { rooms.wide = wide; rooms.now = all[+wide]; all.forEach((h, i) => h.show(i === +wide)); } }; rooms.pick(false); return rooms;
 }

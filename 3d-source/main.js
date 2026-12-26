@@ -454,7 +454,6 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
-const BACK = { view: [[-5, EYE, 106.5], [-9.5, 5, 80]], start: [-8, 103, 3.05] };      // the garden view when the left lane is closed
 const START = { road: [8.9, -2.1, .17], inside: [13, 65.5, .06], garden: [5.3, 53, -.07], bedroom: [5.2, 89.6, -1.25], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
@@ -469,13 +468,13 @@ const stand = () => {                     // eyes at head height, moving a littl
 };
 /* walking: 74 degrees from left to right on every wide screen, the same as a 24 mm photo of a room, so rooms look neither stretched nor cramped */
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
-const pose = k => { const [p, t] = k === 'garden' && rooms.wide ? BACK.view : VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = k === 'garden' && rooms.wide ? BACK.start : START[k]; if (third) { me.place(s[0], s[1]); yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k]; if (third) { me.place(s[0], s[1]); yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -486,8 +485,10 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
-/* left lane open or closed: swaps the two widths of the house; whoever stands there is put on the new floor, never into a wall */
-const closeLane = wide => { rooms.pick(wide); roomTags.forEach((g, i) => { g.visible = i === +wide; }); if (!look || me.x < -.9 || me.x > 9 || me.z < 46 || me.z > 85 || me.feet > 9) return; if (wide && me.x < 2.2 && me.z < 85) me.x = 2.4; if (!wide && me.x > 5.4 && me.x < 8.8) me.x = 9; if (!wide && me.x < 2 && me.z > 47) me.x = 2.4; me.place(me.x, me.z); stand(); };
+/* lane beside bedroom 2 open or closed: swaps the two widths of the house. Whoever would end up inside a wall is put on the nearest free spot */
+const closeLane = wide => { rooms.pick(wide); roomTags.forEach((g, i) => { g.visible = i === +wide; }); if (!look || me.x < 6 || me.z < 45 || me.z > 101 || me.feet > 9) return;
+  const free = (x, z) => { me.place(x, z); return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me;
+  search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } stand(); };
 const LAYERS = { sizes, names, trees, shed, mine, roof };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'lane') closeLane(!i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = $('#lane').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
