@@ -3,7 +3,7 @@
 import { weather } from './homes.js';
 
 const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside the neighbours' houses; height where only open land lies next door
-export const GHUR = 40;                      // the first 40 ft from the road: nothing permanent may be built there
+export const GHUR = 35;                      // from the road up to the line of Nikhil's front wall: nothing permanent may be built there
 const BED = 2, PATH = 2.75;                  // width of the bamboo strip and of the walking path
 
 export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
@@ -45,9 +45,9 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, a + 10.65, 22];
   pave(...CAR, 2, 5, .35);                                                                                              // car space
   const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a, E = GHUR + 1.5;      // behind the ghur gadda the paths run right against the side walls; G = edge of the bamboo in the back garden
-  pave(CAR[0], 22.2, a + PATH, GHUR - .1, 1, 6); pave(1.5, GHUR + .1, a + PATH, E - .2, 2, 1);                          // from the car space to the wall, on Nikhil's side
-  pave(w, E, W, 80.4, 1, 13); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);     // along Nikhil, turn, along Golu
-  pave(a + PATH + .2, GHUR - 2.7, L - .15, GHUR - .1, 9, 1); pave(39 - W, GHUR + .1, 37.5, E - .2, 1, 1); pave(39 - W, E, 39 - w, 99.15, 1, 19);   // across the front of the house, and along Monu
+  pave(CAR[0], 22.2, a + PATH, GHUR - .1, 1, 4); pave(1.5, GHUR + .1, a + PATH, E - .2, 2, 1);                          // from the car space to the wall, on Nikhil's side
+  pave(w, E, W, 80.4, 1, 14); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);     // along Nikhil, turn, along Golu
+  pave(a + PATH + .2, GHUR - 2.7, L - .15, GHUR - .1, 9, 1); pave(39 - W, GHUR + .1, 37.5, E - .2, 1, 1); pave(39 - W, E, 39 - w, 99.15, 1, 20);   // across the front of the house, and along Monu
   lawn(CAR[2] + .15, .4 + BED + .05, L - .1, GHUR - 2.8); lawn(a + PATH + .1, 22.1, CAR[2] + .15, GHUR - 2.8);          // front garden, on the whole ghur gadda
   lawn(G + PATH + .1, 80.5, 0, 108.7);                                                                                  // back-left garden
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
