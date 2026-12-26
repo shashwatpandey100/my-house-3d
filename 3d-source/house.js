@@ -107,16 +107,16 @@ export function buildHouse(T, wide = false) {
 
 
   /* built-in almirahs, one wall of each bedroom: shutters up to 8.5 ft, closed above */
-  for (const [x0, x1, face, dir, n, z0] of [[14.75, 16.75, 14.75, 1, 8, 84.5], [17.25, 19.25, 19.25, -1, 6, 88.75]]) { const z1 = 99.2, d = (z1 - z0) / n, sh = (m, y0, y1, a, b, c, e, q) => { const u = face + dir * c, v = face + dir * e; trim(m, Math.min(u, v), FL + y0, a, Math.max(u, v), FL + y1, b, q); };
+  for (const [x0, x1, face, dir, n, z0] of [[14.75, 16.75, 14.75, 1, 8, 84.5], [36.25, 38.25, 36.25, 1, 6, 88.75]]) { const z1 = 99.2, d = (z1 - z0) / n, sh = (m, y0, y1, a, b, c, e, q) => { const u = face + dir * c, v = face + dir * e; trim(m, Math.min(u, v), FL + y0, a, Math.max(u, v), FL + y1, b, q); };
     sh('granite', 0, .3, z0, z1, .12, .2); for (let i = 0; i < n; i++) { const a = z0 + i * d; sh('teak', .3, 6.75, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i }); sh('teak', 6.78, 8.47, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i + 9 }); const h = i % 2 ? a + .12 : a + d - .16; sh('iron', 2.9, 4.1, h, h + .04, -.06, -.02, { grain: 0 }); sh('iron', 6.95, 7.45, h, h + .04, -.06, -.02, { grain: 0 }); }
     block('teak', dir > 0 ? x0 + .12 : x0, FL, z0, dir > 0 ? x1 : x1 - .12, FL + 8.5, z1, { free: 1, detail: 1 }); block('white', x0, FL + 8.5, z0, x1, CE, z1, { free: 1 }); solids.push({ x0, y0: FL, z0, x1, y1: CE, z1, roof: 0 }); }
 
   /* skirting, and the wooden line under the ceiling of the bedrooms */
   const around = (x0, z0, x1, z1, gaps, y0, y1, t, mat) => { for (const [a, p0, p1, w, s] of [['x', x0, x1, z0, 1], ['x', x0, x1, z1, -1], ['z', z0, z1, x0, 1], ['z', z0, z1, x1, -1]]) { let run = [[p0, p1]]; for (const [ga, gw, g0, g1] of gaps) if (ga === a && Math.abs(gw - w) < .01) run = run.flatMap(([s0, e0]) => [[s0, Math.min(e0, g0)], [Math.max(s0, g1), e0]].filter(([q, r]) => r > q));
     for (const [q, r] of run) a === 'x' ? trim(mat, q, y0, Math.min(w, w + s * t), r, y1, Math.max(w, w + s * t)) : trim(mat, Math.min(w, w + s * t), y0, q, Math.max(w, w + s * t), y1, r); } };
-  const D1 = [['x', 84.5, 9, 13], ['x', 99.25, 8.75, 11.75], ['z', -1.25, 95, 98.5], ['z', 14.75, 84, 100]], D2 = [['x', 84.5, 17.8, 21.8], ['x', 84.5, 23.25 + X, 26.25 + X], ['z', 17.25, 88.75, 100], ['x', 99.2, 17.25, 19.25]];
+  const D1 = [['x', 84.5, 9, 13], ['x', 99.25, 8.75, 11.75], ['z', -1.25, 95, 98.5], ['z', 14.75, 84, 100]], D2 = [['x', 84.5, 17.8, 21.8], ['x', 84.5, 23.25 + X, 26.25 + X], ['z', 38.25, 88.75, 100], ['x', 99.2, 36.25, 38.25]];
   around(-1.25, 84.5, 14.75, 99.25, D1, FL, FL + .28, .06, 'teak'); around(17.25, 84.5, 38.25, 99.2, D2, FL, FL + .28, .06, 'teak');
-  around(-1.25, 84.5, 14.75, 99.25, [], CE - 1.25, CE - .95, .1, 'teak'); around(17.25, 84.5, 38.25, 99.2, [['z', 17.25, 88.75, 100], ['x', 99.2, 17.25, 19.25]], CE - 1.25, CE - .95, .1, 'teak');
+  around(-1.25, 84.5, 14.75, 99.25, [], CE - 1.25, CE - .95, .1, 'teak'); around(17.25, 84.5, 38.25, 99.2, [['z', 38.25, 88.75, 100], ['x', 99.2, 36.25, 38.25]], CE - 1.25, CE - .95, .1, 'teak');
   around(7.5, 58, HR, 83.75, [['x', 58, 9.25 + M, 14.75 + M], ['x', 58, 17.9 + X, 21.9 + X], ['z', 7.5, 79.5, 83.5], ['z', HR, 68.6, 72.6], ['x', 83.75, 9, 13], ['x', 83.75, 17.8, 21.8]], FL, FL + .28, .05, 'granite');
   around(22.5 + X, 58, 31.5 + X, 73, [['z', 22.5 + X, 68.6, 72.6], ...(wide ? [] : [['z', 31.5, 69, 72.5]])], FL, FL + .28, .05, 'granite');
 
@@ -159,7 +159,7 @@ export function buildHouse(T, wide = false) {
   block('stone', 7.8 + M, 0, 46.3, 16.2 + M, .5, 47.25); block('stone', 8.3 + M, .5, 46.8, 15.7 + M, 1, 47.25); block('stone', 5.6, 0, 79.2, 6.75, .75, 83.7); if (!wide) block('stone', 32.25, 0, 68.7, 33.4, .75, 72.8); block('stone', -3.15, 0, 94.7, -2, .75, 98.8);
 
   /* ceiling lights, small and flat */
-  const lamps = []; for (const [x0, z0, x1, z1, nx, nz] of [[7.5, 58, HR, 83.75, wide ? 3 : 2, 4], [22.5 + X, 58, 31.5 + X, 73, 2, 3], [22.5 + X, 73.75, 31.5 + X, 83.75, 2, 1], [-1.25, 84.5, 14.75, 99.25, 3, 2], [19.25, 84.5, 38.25, 99.25, 3, 2], [2.25, 99.75, 12.25, 108.75, 2, 1]]) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) lamps.push([x0 + (x1 - x0) * (i + .5) / nx, CE - .01, z0 + (z1 - z0) * (j + .5) / nz]);
+  const lamps = []; for (const [x0, z0, x1, z1, nx, nz] of [[7.5, 58, HR, 83.75, wide ? 3 : 2, 4], [22.5 + X, 58, 31.5 + X, 73, 2, 3], [22.5 + X, 73.75, 31.5 + X, 83.75, 2, 1], [-1.25, 84.5, 14.75, 99.25, 3, 2], [17.25, 84.5, 36.25, 99.25, 3, 2], [2.25, 99.75, 12.25, 108.75, 2, 1]]) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) lamps.push([x0 + (x1 - x0) * (i + .5) / nx, CE - .01, z0 + (z1 - z0) * (j + .5) / nz]);
   for (const x of [20, 24.6, 29.2]) for (const z of [50.25, 55.25]) lamps.push([x + X, 22.99, z]); lamps.push([19.4 + X, RT - .51, 50.25], [19.4 + X, RT - .51, 55.25]);
 
   /* things around the house that block or throw light, only for the light calculation */
