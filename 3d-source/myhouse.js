@@ -3,6 +3,7 @@
 import { weather } from './homes.js';
 
 const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside the neighbours' houses; height where only open land lies next door
+const GHUR = 10;                             // the first 10 ft from the road: nothing permanent may be built there
 const BED = 2, PATH = 2.75;                  // width of the bamboo strip and of the walking path
 
 export function buildMyHouse({ T, R, box, paint, plain, parent }) {
@@ -20,9 +21,9 @@ export function buildMyHouse({ T, R, box, paint, plain, parent }) {
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '120,115,105'},${R(.03, .1)})`; g.fillRect(R(0, p), R(0, p), R(1, 5), R(1, 3)); } })), { foot: .7, grime: .15, mould: 0, top: TALL });
   brick.bumpMap = brick.map; brick.bumpScale = 3; brick.map.anisotropy = 8;
   const wall = (x0, z0, x1, z1, h, m) => { box(x0, z0, x1, z1, h, m, m, 0, parent); box(x0, z0, x1, z1, .22, cap, cap, h, parent); };
-  wall(0, 1.3, T0, 35, LOW, brick); wall(0, 35, T0, 77, TALL, brick);                                                   // Nikhil's side
-  wall(39 - T0, 1.3, 39, 73, LOW, brick); wall(39 - T0, 73, 39, 100, TALL, brick);                                     // Monu's side
-  for (const x of [0, 37.7]) { box(x, 0, x + 1.3, 1.3, LOW + .7, brick, brick, 0, parent); box(x - .1, -.1, x + 1.4, 1.4, .25, cap, cap, LOW + .7, parent); }   // end pillars at the road
+  wall(0, GHUR + 1.3, T0, 35, LOW, brick); wall(0, 35, T0, 77, TALL, brick);                                                   // Nikhil's side
+  wall(39 - T0, GHUR + 1.3, 39, 73, LOW, brick); wall(39 - T0, 73, 39, 100, TALL, brick);                                     // Monu's side
+  for (const x of [0, 37.7]) { box(x, GHUR, x + 1.3, GHUR + 1.3, LOW + .7, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, LOW + .7, parent); }   // the wall ends in a pillar where the ghur gadda begins
   wall(-18.5, 77, T0, 77 + T0, TALL, white); wall(-18.5, 77 + T0, -18.5 + T0, 109.5, TALL, white);                      // behind Nikhil, along Golu
   wall(-18.5 + T0, 109.5 - T0, 13, 109.5, TALL, white); wall(13 - T0, 100 - T0, 13, 109.5 - T0, TALL, white); wall(13, 100 - T0, 39 - T0, 100, TALL, white);   // back, step, Pappu
 
@@ -50,7 +51,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent }) {
   const LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
 
   /* ---------- bamboo: thin stems close together, leaves from knee height to above the wall ---------- */
-  const rows = [[T0, 1.4, a, 77 + T0], [-18.5 + T0, 77 + T0, a, 77 + T0 + BED], [-18.5 + T0, 77 + T0 + BED, -18.5 + a, 109.5 - T0], [L, 1.4, 39 - T0, 100 - T0]];
+  const rows = [[T0, .4, a, 77 + T0], [-18.5 + T0, 77 + T0, a, 77 + T0 + BED], [-18.5 + T0, 77 + T0 + BED, -18.5 + a, 109.5 - T0], [L, .4, 39 - T0, 100 - T0]];
   const stemMap = paint(64, 1, 1, (g, p) => { g.fillStyle = '#fff'; g.fillRect(0, 0, p, p); g.fillStyle = 'rgba(70,60,30,.75)'; g.fillRect(0, 0, p, 3); g.fillStyle = 'rgba(255,255,240,1)'; g.fillRect(0, 3, p, 4); g.fillStyle = 'rgba(60,70,20,.2)'; g.fillRect(0, 7, p, 10); }); stemMap.map.wrapS = stemMap.map.wrapT = T.RepeatWrapping; stemMap.roughness = .55;
   const stem = new T.CylinderGeometry(.45, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 13 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
   /* one spray: a fan of long folded leaves that hang from a twig */
@@ -81,6 +82,17 @@ export function buildMyHouse({ T, R, box, paint, plain, parent }) {
         c.setHSL(.275 - .05 * high + R(-.02, .02), R(.55, .72), (.17 + .1 * high + R(-.04, .06)) * (1 - .4 * deep)); });
       for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S, 10.6), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 5 + w, uv.getY(i) * 10.6 / 5); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, 7.7); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
   }
+
+  /* ghur gadda: iron posts pushed into the soil with thick wires between them, no brick or cement, so it can be taken out again */
+  { const iron = new T.MeshStandardMaterial({ roughness: .45, metalness: .55 }), tube = new T.CylinderGeometry(1, 1, 1, 8), up = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), bars = [], knots = [];
+    const bar = (p, q, w, col) => bars.push([p, q, w, col]), zs = [.25, 2.7, 5.1, 7.5, 9.8], H = 6.4, wires = 11;
+    for (const x of [.4, 38.6]) {
+      zs.forEach((z, i) => { bar([x, -.2, z], [x, H, z], i % 4 ? .085 : .12, '#6d7478'); bar([x, H, z], [x, H + .06, z], i % 4 ? .11 : .15, '#565c60'); });
+      for (const [z, to] of [[.3, 2.3], [9.75, 7.9]]) bar([x, 4.8, z], [x, 0, to], .06, '#6d7478');                    // slanting supports at both ends
+      for (let k = 0; k < wires; k++) { const y = .45 + k * (H - .75) / (wires - 1); for (let i = 0; i < zs.length - 1; i++) { const m = (zs[i] + zs[i + 1]) / 2; bar([x, y, zs[i]], [x, y - .025, m], .03, '#a9b1b5'); bar([x, y - .025, m], [x, y, zs[i + 1]], .03, '#a9b1b5'); } for (const z of zs) knots.push([x, y, z]); }
+      block(x - .2, .1, x + .2, GHUR, H); }
+    many(tube, iron, bars.length, i => { const [p, q, w, col] = bars[i]; A.set(...p); B.set(...q); o.position.copy(A).add(B).multiplyScalar(.5); const l = A.distanceTo(B); o.quaternion.setFromUnitVectors(up, B.sub(A).normalize()); o.scale.set(w, l, w); c.set(col); });
+    many(new T.TorusGeometry(.1, .022, 5, 10), iron, knots.length, i => { o.position.set(...knots[i]); o.rotation.set(Math.PI / 2, 0, 0); o.scale.setScalar(1.1); c.set('#8d9599'); }); }
 
   /* grass blades of the lawns and joints */
   { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }
