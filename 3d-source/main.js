@@ -469,7 +469,7 @@ let tap = null;                        // a plain click on the scene (not a drag
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
 const LAYERS = { sizes, names, trees, shed, mine };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer !== 'bamboo') LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; $('#l6').disabled = !mine.visible; bamboo.visible = mine.visible && $('#l6').checked; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#spin').onchange = e => { spin = e.target.checked; last = 0; draw(); };
