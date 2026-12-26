@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { LIFT } from './rooms3d.js'; import { FL } from './house.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL } from './house.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -176,8 +176,8 @@ seed = 770346755;                      // keeps the shed, poles and trees exactl
 
 /* ---------- building blocks ---------- */
 const group = n => { const g = new T.Group(); g.name = n; scene.add(g); return g; };
-const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey'), roof = new T.Group(), roomNames = group('roomNames');      // mine = my house; grey = the old cement wall and other things my house replaces
-grey.visible = false; mine.add(roof); roomNames.visible = false;
+const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey'), roof = new T.Group();      // mine = my house; grey = the old cement wall and other things my house replaces
+grey.visible = false; mine.add(roof);
 monuLater.visible = false;
 
 let into = world;                      // where new blocks go unless told otherwise
@@ -426,7 +426,6 @@ const pretty = n => String(Math.round(n * 10) / 10);
 LAND.forEach((a, i) => { const b = LAND[(i + 1) % LAND.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), out = i ? 2.6 : -2.6; tag(pretty(L) + ' ft', (a[0] + b[0]) / 2 - dz / L * out, 1.2, (a[1] + b[1]) / 2 + dx / L * out); });
 [['Nikhil', -9, 14, 55], ['Nikhil\u2019s dwara', -11, 4, 20], ['Golu', -32, 15, 80], ['Pappu', 23, 14, 114], ['Monu', 63, 14, 86], ['Farms', 12, 3, -36], ['Road', -26, 1, -4.6]].forEach(([t, x, y, z]) => tag(t, x, y, z, names));
 tag('Road', 93, 1, 74, names);
-for (const [t, x0, z0, x1, z1] of rooms.now.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, roomNames);      // shown when the roof is off
 
 
 const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
@@ -486,11 +485,12 @@ let tap = null;                        // a plain click on the scene (not a drag
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
 /* with or without the first floor. Whoever would end up inside a wall, or in the air, is put on the nearest free spot */
-const storey = v => { rooms.pick(v); const high = me.feet > 9, h = high ? Math.max(me.feet, 14.1) : 0; if (!look || (!high && me.x < 6) || me.z < 45 || me.z > 110) return;
+const storey = v => { rooms.pick(v); const high = me.feet > 9, h = high ? (v ? Math.max(me.feet, 14.1) : 14.1) : 0;      // the terrace is gone without the first floor, so he comes down to the lower roof
+  if (!look || (!high && me.x < 6) || me.z < 45 || me.z > 110) return;
   const free = (x, z) => { me.place(x, z); if (high) { me.feet = h; me.feet = me.under(); if (Math.abs(me.feet - h) > 1.5) return false; } return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me; let ok = false;
   search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(x + q * Math.cos(a), z + q * Math.sin(a))) { ok = true; break search; } } if (!ok) me.place(12, 64); stand(); };
-const LAYERS = { sizes, names, trees, shed, mine, roof };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'floor1') storey(i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = $('#floor1').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
+const LAYERS = { sizes, names, trees, shed, mine };
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'floor1') storey(i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#floor1').disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -544,10 +544,10 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5) return 1.02; const X = rooms.now.X, up = y > 14, R = up ? 32.6 : 32 + X; if (up && !rooms.upper) return 1.02;
-  const inn = (x > 7 && x < R && z > 57.6 && z < 84.1) || (x > -1.6 && x < (up ? 32.6 : 38.6) && z >= 84.1 && z < 99.5) || (x > -1.6 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 + X && x < 32 + X && z > 47.6 && z <= 57.6); return inn ? INDOOR : !up && x > 6.5 && x <= 17.4 + X && z > 47 && z <= 57.6 ? 1.2 : 1.02; };
+  const inn = (x > 7 && x < R && z > 57.6 && z < 84.1) || (x > -1.6 && x < (up ? 32.6 : 38.6) && z >= 84.1 && z < 99.5) || (x > -1.6 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 + X && x < 32 + X && z > 47.6 && z <= 57.6); if (y > 26.5 && !(x > 24 && z < 57.8)) return 1.02; return inn ? INDOOR : !up && x > 6.5 && x <= 17.4 + X && z > 47 && z <= 57.6 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
-  const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'skyglass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
+  const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'skyglass', 'frame', 'steel', 'alu'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
