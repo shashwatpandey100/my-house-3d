@@ -3,7 +3,7 @@
 import { weather } from './homes.js';
 
 const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside the neighbours' houses; height where only open land lies next door
-export const GHUR = 35;                      // from the road up to the line of Nikhil's front wall: nothing permanent may be built there
+export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
 const BED = 2, PATH = 2.75;                  // width of the bamboo strip and of the walking path
 
 export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
