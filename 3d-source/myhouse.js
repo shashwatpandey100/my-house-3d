@@ -47,7 +47,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a;                                                                // paths run right against the side walls; G = edge of the bamboo in the back garden
   pave(w, 11.5, W, 80.4, 1, 23); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);  // Nikhil's side, turn, Golu's side
   pave(39 - W, 12.9, 39 - w, 99.15, 1, 29); pave(CAR[2] + .2, 10.2, 37.5, 12.7, 7, 1);                                  // Monu's side, and across the front
-  lawn(CAR[2] + .15, .15, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
+  lawn(CAR[2] + .15, .4, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
   const LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
 
@@ -87,14 +87,17 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
 
   parent = house;
 
-  /* ghur gadda: iron posts pushed into the soil with thick wires between them, no brick or cement, so it can be taken out again */
+  /* ghur gadda: iron posts pushed into the soil with thick wires between them, no brick or cement, so it can be taken out again.
+     It runs along both sides and across the front by the road; only the car space stays open. */
   { const iron = new T.MeshStandardMaterial({ roughness: .45, metalness: .55 }), tube = new T.CylinderGeometry(1, 1, 1, 8), up = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), bars = [], knots = [];
-    const bar = (p, q, w, col) => bars.push([p, q, w, col]), zs = [.25, 2.7, 5.1, 7.5, 9.8], H = 6.4, wires = 11;
-    for (const x of [.4, 38.6]) {
-      zs.forEach((z, i) => { bar([x, -.2, z], [x, H, z], i % 4 ? .085 : .12, '#6d7478'); bar([x, H, z], [x, H + .06, z], i % 4 ? .11 : .15, '#565c60'); });
-      for (const [z, to] of [[.3, 2.3], [9.75, 7.9]]) bar([x, 4.8, z], [x, 0, to], .06, '#6d7478');                    // slanting supports at both ends
-      for (let k = 0; k < wires; k++) { const y = .45 + k * (H - .75) / (wires - 1); for (let i = 0; i < zs.length - 1; i++) { const m = (zs[i] + zs[i + 1]) / 2; bar([x, y, zs[i]], [x, y - .025, m], .03, '#a9b1b5'); bar([x, y - .025, m], [x, y, zs[i + 1]], .03, '#a9b1b5'); } for (const z of zs) knots.push([x, y, z]); }
-      block(x - .2, .1, x + .2, GHUR, H); }
+    const bar = (p, q, w, col) => bars.push([p, q, w, col]), H = 6.4, wires = 11, X0 = .4, X1 = 38.6, Z0 = .25;
+    const post = (x, z, big) => { bar([x, -.2, z], [x, H, z], big ? .12 : .085, '#6d7478'); bar([x, H, z], [x, H + .06, z], big ? .15 : .11, '#565c60'); };
+    const run = (x0, z0, x1, z1, props) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.5)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, at = t => [x0 + ux * L * t, z0 + uz * L * t];
+      for (let i = 0; i <= n; i++) { const [x, z] = at(i / n); if (i && i < n) post(x, z, false); for (let k = 0; k < wires; k++) { const y = .45 + k * (H - .75) / (wires - 1); knots.push([x, y, z]); if (i < n) { const [mx, mz] = at((i + .5) / n), [ex, ez] = at((i + 1) / n); bar([x, y, z], [mx, y - .025, mz], .03, '#a9b1b5'); bar([mx, y - .025, mz], [ex, y, ez], .03, '#a9b1b5'); } } }
+      if (props) for (const [t, d] of [[0, 1], [1, -1]]) { const [x, z] = at(t); bar([x, 4.8, z], [x + ux * 2 * d, 0, z + uz * 2 * d], .06, '#6d7478'); }      // slanting supports at both ends
+      block(Math.min(x0, x1) - .15, Math.min(z0, z1) - .15, Math.max(x0, x1) + .15, Math.max(z0, z1) + .15, H); };
+    for (const [x, z] of [[X0, Z0], [X0, 9.8], [X1, Z0], [X1, 9.8], [CAR[0] - .1, Z0], [CAR[2] + .1, Z0]]) post(x, z, true);
+    run(X0, Z0, X0, 9.8, true); run(X1, Z0, X1, 9.8, true); run(X0, Z0, CAR[0] - .1, Z0, false); run(CAR[2] + .1, Z0, X1, Z0, true);
     many(tube, iron, bars.length, i => { const [p, q, w, col] = bars[i]; A.set(...p); B.set(...q); o.position.copy(A).add(B).multiplyScalar(.5); const l = A.distanceTo(B); o.quaternion.setFromUnitVectors(up, B.sub(A).normalize()); o.scale.set(w, l, w); c.set(col); });
     many(new T.TorusGeometry(.1, .022, 5, 10), iron, knots.length, i => { o.position.set(...knots[i]); o.rotation.set(Math.PI / 2, 0, 0); o.scale.setScalar(1.1); c.set('#8d9599'); }); }
 
