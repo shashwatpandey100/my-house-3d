@@ -444,8 +444,8 @@ for (const s of rooms.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visi
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[14.6, FL + EYE, 44.6], [14.6, 6.4, 72]], aangan: [[7.9, FL + EYE, 80.6], [16.5, 5.6, 68]], bedroom: [[2.6, FL + EYE, 85.2], [14.5, 5.6, 97]], around: [[13.5, EYE, 4], [14.6, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
-const STAND = ['road', 'inside', 'aangan', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
+const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[12, FL + EYE, 45.6], [15.5, 6.2, 72]], garden: [[5.6, EYE, 36], [2.6, 5, 62]], bedroom: [[11.6, FL + EYE, 86.2], [-6, 5.4, 94.5]], around: [[13.5, EYE, 4], [13, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const STAND = ['road', 'inside', 'garden', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 pending++; const man = makePerson({ T, scene, shadow: !touch, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
@@ -454,7 +454,7 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
-const START = { road: [8.9, -2.1, .17], inside: [14.6, 51.2, 0], aangan: [12.3, 61.3, .1], bedroom: [7.9, 90.5, .79], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
+const START = { road: [8.9, -2.1, .17], inside: [13, 53.2, .06], garden: [5.3, 45, -.07], bedroom: [5.2, 89.6, -1.25], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };
@@ -530,18 +530,19 @@ function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } 
 const N = dir(0), to = new T.Vector3();
 const walls = solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
+const leaves = rooms.doors.filter(d => !d.leaf.some(p => p[0] === 'glass')).map(d => { const e = d.at + d.turn * d.L, a = Math.min(d.at, e), b = Math.max(d.at, e), m = d.mid; return { x0: d.alongX ? a : m - .1, x1: d.alongX ? b : m + .1, z0: d.alongX ? m - .1 : a, z1: d.alongX ? m + .1 : b, y0: d.y, y1: d.y + 9, on: () => mine.visible && d.now < .3 && (!d.roof || roof.visible) }; });      // closed doors hide labels too
 function hideBlocked() {                 // at eye level, hide labels that are behind a wall
   const low = look || cam.position.y < 12;
-  for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !walls.some(b => !b.pane && b.on() && crosses(b, cam.position, to)); }
+  for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !(walls.some(b => !b.pane && b.on() && crosses(b, cam.position, to)) || leaves.some(b => b.on() && crosses(b, cam.position, to))); }
 }
 /* doors swing open when you come near and close behind you */
 function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
-let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 5.6 && x < 33.4 && z > 42.4 && z < 82.6) || (x > .4 && x < 33.4 && z >= 82.6 && z < 99.3) || (x > .4 && x < 12.5 && z >= 99.3 && z < 109); return inn ? INDOOR : x > 5 && x < 34 && z > 34 && z <= 42.4 ? 1.2 : 1.02; };
+let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 7 && x < 32 && z > 44.3 && z < 84.1) || (x > -7.5 && x < 38.6 && z >= 84.1 && z < 99.5) || (x > -7.5 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 && x < 32 && z > 34.4 && z <= 44.3); return inn ? INDOOR : x > 6.5 && x < 17.4 && z > 34 && z <= 44.3 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
-  const inn = shot(14.6, 6.2, 61), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
+  const inn = shot(14.6, 6.2, 62), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
@@ -550,7 +551,7 @@ function frame(now) {
     const x0 = me.x, z0 = me.z, busy = me.tick(dt, yaw, { gait: third ? GAIT : undefined, ahead: has('ahead') - has('back') + push[1], side: has('right') - has('left') + push[0], run: held.has('run') || far > .93, jump: !!has('jump') }); tapped.clear();
     yaw += turn * dt * 1.9; if (spin && !busy && !turn && !fingers.size) yaw -= dt * .13;
     if (third) { const m = pace(dt, dt ? (me.x - x0) / dt : 0, dt ? (me.z - z0) / dt : 0), want = room(); if (busy || turn || spin) awake = now; if (back < want) back = want - back < .01 ? want : back + (want - back) * (1 - Math.exp(-5 * dt)); stand();
-      const sun = !roof.visible || !mine.visible || brightness() < 1.4 || (me.x < 23.3 && me.z > 60 && me.z < 82.4); if (!touch && (sun || sunlit) && beats++ % 2 === 0) { stale = true; sunlit = sun; }        // his shadow moves with him, where the sun can reach
+      const sun = !roof.visible || !mine.visible || brightness() < 1.4 || (me.x > 20 && me.z > 44 && me.z < 88); if (!touch && (sun || sunlit) && beats++ % 2 === 0) { stale = true; sunlit = sun; }        // his shadow moves with him, where the sun can reach
       if (busy || turn || spin || m.busy || back < want || now - awake < 20000) draw(); }             // he keeps breathing for a while, then the picture rests
     else if (busy || turn || spin) { stand(); draw(); }
   }
