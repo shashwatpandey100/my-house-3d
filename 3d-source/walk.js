@@ -18,7 +18,7 @@ export function makeWalker(solids, water) {
   }
   function floor() {
     let y = ground(me.x, me.z);
-    for (const s of solids) if (s.y1 > y && s.y1 <= me.feet + STEP && me.x > s.x0 && me.x < s.x1 && me.z > s.z0 && me.z < s.z1 && s.on()) y = s.y1;
+    for (const s of solids) if (s.y1 > y && s.y1 <= me.feet + STEP && me.x >= s.x0 && me.x <= s.x1 && me.z >= s.z0 && me.z <= s.z1 && s.on()) y = s.y1;
     return y;
   }
   /* blocked only when moving closer, so you can always step back out of anything */

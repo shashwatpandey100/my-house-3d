@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE } from './walk.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { LIFT } from './rooms3d.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -143,6 +143,7 @@ const village = () => {
 const aniso = renderer.capabilities.getMaxAnisotropy();
 const setup = (t, wrap = T.MirroredRepeatWrapping) => { t.wrapS = t.wrapT = wrap; t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; return t; };
 let pending = 0;
+const load = (url, color) => { pending++; const t = new T.TextureLoader().load(url, () => { pending--; draw(); }); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = aniso; return t; };
 const photo = (url, w, h, color = '#fff') => {
   pending++; const t = setup(new T.TextureLoader().load(url, () => { pending--; draw(); }));
   const m = new T.MeshStandardMaterial({ map: t, roughness: 1, color }); m.userData.size = [w, h]; return m;
@@ -175,8 +176,8 @@ seed = 770346755;                      // keeps the shed, poles and trees exactl
 
 /* ---------- building blocks ---------- */
 const group = n => { const g = new T.Group(); g.name = n; scene.add(g); return g; };
-const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey');      // mine = my house; grey = the old cement wall and other things my house replaces
-grey.visible = false;
+const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey'), roof = new T.Group(), roomNames = group('roomNames');      // mine = my house; grey = the old cement wall and other things my house replaces
+grey.visible = false; mine.add(roof); roomNames.visible = false;
 monuLater.visible = false;
 
 let into = world;                      // where new blocks go unless told otherwise
@@ -337,7 +338,7 @@ let leaf; const trunks = [];
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
 
 own(733, () => buildGarden({ T, R, trees, leaf }));
-own(5151, () => buildMyHouse({ T, R, box, paint, plain, parent: mine, screen: bamboo }));
+let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, screen: bamboo, roof, load }); });
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
@@ -416,7 +417,7 @@ const dir = az => { const a = (az - FRONT_BEARING) * Math.PI / 180; return [Math
 
 /* ---------- labels ---------- */
 const tags = [];                       // sizes and names are page elements, so the scene behind them can be blurred like the menu
-function tag(text, x, y, z, parent = sizes) { const e = document.createElement('div'); e.className = parent === names ? 'tag name' : 'tag'; e.textContent = text; $('#tags').append(e); const s = new T.Object3D(); s.position.set(x, y, z); parent.add(s); tags.push([s, e]); }
+function tag(text, x, y, z, parent = sizes) { const e = document.createElement('div'); e.className = parent === sizes ? 'tag' : 'tag name'; e.textContent = text; $('#tags').append(e); const s = new T.Object3D(); s.position.set(x, y, z); parent.add(s); tags.push([s, e]); }
 function placeTags() {
   for (const [s, e] of tags) { to.copy(s.position).project(cam); const on = s.parent.visible && s.visible && Math.abs(to.z) < 1 && Math.abs(to.x) < 1.1 && Math.abs(to.y) < 1.1; e.hidden = !on;
     if (on) e.style.transform = `translate(${((to.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - to.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; }
@@ -425,6 +426,7 @@ const pretty = n => String(Math.round(n * 10) / 10);
 LAND.forEach((a, i) => { const b = LAND[(i + 1) % LAND.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), out = i ? 2.6 : -2.6; tag(pretty(L) + ' ft', (a[0] + b[0]) / 2 - dz / L * out, 1.2, (a[1] + b[1]) / 2 + dx / L * out); });
 [['Nikhil', -9, 14, 55], ['Nikhil\u2019s dwara', -11, 4, 20], ['Golu', -32, 15, 80], ['Pappu', 23, 14, 114], ['Monu', 63, 14, 86], ['Farms', 12, 3, -36], ['Road', -26, 1, -4.6]].forEach(([t, x, y, z]) => tag(t, x, y, z, names));
 tag('Road', 93, 1, 74, names);
+for (const [t, x0, z0, x1, z1] of rooms.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, roomNames);      // shown when the roof is off
 
 
 const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
@@ -438,11 +440,12 @@ const solids = [];
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
   for (const [x, z, h] of trunks) { const r = .25 + h * .022, y = z < -14 || x > 101 ? WATER : 0; add(x - r, y, z - r, x + r, h, z + r, () => trees.visible); } }
+for (const s of rooms.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && roof.visible : () => mine.visible });
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[19.5, 5.5, -9], [19.5, 5, 40]], inside: [[17, 5.5, 97], [21, 5, 20]], around: [[19.5, 5.5, 48], [20, 5.2, 0]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
-const STAND = ['road', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
+const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, 5.5, -9.5], [16.5, 7.6, 42]], inside: [[14.6, 7, 44.6], [14.6, 6.4, 72]], aangan: [[7.9, 7, 80.6], [16.5, 5.6, 68]], bedroom: [[2.6, 7, 85.2], [14.5, 5.6, 97]], around: [[13.5, 5.5, 4], [14.6, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const STAND = ['road', 'inside', 'aangan', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
 let fly = null, view = 'corner', look = false, spin = false, yaw = 0, pitch = 0, last = 0;
@@ -468,8 +471,8 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
-const LAYERS = { sizes, names, trees, shed, mine };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; stale = true; draw(); });
+const LAYERS = { sizes, names, trees, shed, mine, roof };
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#spin').onchange = e => { spin = e.target.checked; last = 0; draw(); };
@@ -511,11 +514,19 @@ const N = dir(0), to = new T.Vector3();
 const walls = solids.filter(s => Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
 function hideBlocked() {                 // at eye level, hide labels that are behind a wall
-  const low = cam.position.y < 12;
+  const low = look || cam.position.y < 12;
   for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !walls.some(b => b.on() && crosses(b, cam.position, to)); }
 }
+/* doors swing open when you come near and close behind you */
+function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(cam.position.x - d.cx, cam.position.z - d.cz) < 5.2 && Math.abs(cam.position.y - EYE - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
+    d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
+/* the eye gets used to the softer light inside */
+let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 5.6 && x < 33.4 && z > 42.4 && z < 82.6) || (x > .4 && x < 33.4 && z >= 82.6 && z < 99.3) || (x > .4 && x < 12.5 && z >= 99.3 && z < 109); return inn ? INDOOR : x > 5 && x < 34 && z > 34 && z <= 42.4 ? 1.2 : 1.02; };
+/* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
+let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
+  const inn = shot(14.6, 6.2, 61), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
-  queued = false;
+  queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (k === 1) { me.place(fly.p.x, fly.p.z); fly = null; } if (look) { cam.lookAt(ctl.target); aim(); } else ctl.update(); draw(); }
   else if (look) {
     const dt = Math.min(.05, (now - last) / 1000), turn = has('turnL') - has('turnR'), far = Math.hypot(...push);
@@ -524,12 +535,14 @@ function frame(now) {
     if (busy || turn || spin) { stand(); draw(); }
   }
   else if (spin) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; ctl.autoRotate = dt > 0; ctl.autoRotateSpeed = 1.25; ctl.update(dt); ctl.autoRotate = false; draw(); }
+  if (swing(beat)) { stale = true; draw(); }
+  { const want = brightness(); if (Math.abs(want - glow) > .004) { glow = fly || !look ? want : glow + (want - glow) * (1 - Math.exp(-3.2 * beat)); draw(); } else glow = want; renderer.toneMappingExposure = glow; }
   last = now;
   cam.updateMatrixWorld(); hideBlocked(); placeTags();
   const f = new T.Vector3().setFromMatrixColumn(cam.matrix, 0), r = [f.x, f.z], fw = [f.z, -f.x];
   $('#needle').style.transform = `rotate(${Math.atan2(N[0] * r[0] + N[1] * r[1], N[0] * fw[0] + N[1] * fw[1])}rad)`;
   renderer.shadowMap.needsUpdate = stale; stale = !!pending;
-  renderer.render(scene, cam); document.body.dataset.ready = pending ? '' : 'yes';
+  renderer.render(scene, cam); if (!pending && !mirrored) mirror(); document.body.dataset.ready = pending ? '' : 'yes';
 }
 function size() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
