@@ -178,14 +178,76 @@ export function buildHomes(ctx, H) {
   const W = kit(T, trees); const grow = (p, d, L, r, n) => { const q = [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L]; W.pole(p, q, r, n > 4 ? '#51443a' : '#4a3f37'); if (!n) return; const kids = n > 6 ? 1 : R(0, 1) < .55 ? 3 : 2;
     for (let i = 0; i < kids; i++) { const s = kids === 1 ? .12 : .62, e = [d[0] + R(-s, s), d[1] + R(-s * .55, s * .42), d[2] + R(-s, s)], l = Math.hypot(...e); grow(q, e.map(v => v / l), L * R(.8, .97), r * (kids === 1 ? .86 : R(.55, .72)), n - 1); } };
   grow([-46, -.1, 20], [-.05, .99, .04], 4.1, .6, 9); W.done();
+  buildYard(ctx, H);
   for (const k of H.kits.values()) k.done();
+}
+
+/* ---------- right of the house next to Golu: white store room, toilet with its ladder and tap, lean-to on wooden posts, yard things ---------- */
+function buildYard({ T, M, box, plain, R, world, trees }, { B, prism, cloth, line, brickTone, put }) {
+  const wash = weather(plain('#e9e8e3', { roughness: .95 }), { foot: 2.4, grime: .95, moss: .8, mould: .14, top: 9.6, peel: .12 }), grey = weather(plain('#c3c5c4', { roughness: .95 }), { foot: 2.6, grime: .9, moss: .8, mould: .22, top: 9.8, peel: .25 });
+  const post = (x, z, h, r = .24) => put(new T.Mesh(new T.CylinderGeometry(r * .8, r, h, 8), plain('#5d4838', { roughness: 1 })), x, h / 2, z, world), block = (x0, z0, x1, z1, h) => { box(x0, z0, x1, z1, h, M.cement).visible = false; };
+  const roofY = z => 9.85 - (z - 13) * .1;
+  /* corrugated sheet: ridges run left to right, so the yard edge looks wavy */
+  const tin = (x0, x1, z0, z1, y0, y1, color, tilt = 0) => { const n = Math.ceil((z1 - z0) * 10), g = new T.PlaneGeometry(1, 1, 3, n), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + .5, v = p.getY(i) + .5; p.setXYZ(i, x0 + u * (x1 - x0), y0 + (y1 - y0) * v + tilt * u + .07 * Math.sin(v * (z1 - z0) * 9), z0 + v * (z1 - z0)); }
+    g.computeVertexNormals(); return put(new T.Mesh(g, weather(plain(color, { roughness: .6, side: T.DoubleSide }), { mould: .25, top: 11, grime: 0 })), 0, 0, 0, world); };
+
+  /* white room */
+  prism(-90, -78, [[13.5, 0], [28, 0], [28, roofY(28) - .1], [13.5, roofY(13.5) - .1]], wash); box(-90, 13.4, -78.02, 13.5, 9.6, grey);
+  tin(-90.7, -76.8, 12.7, 28.7, roofY(12.7) + .06, roofY(28.7) + .06, '#5fa3e2');
+  for (const z of [15, 19.5, 24, 27.6]) B.pole([-90, roofY(z) - .12, z], [-76.9, roofY(z) - .14, z], .09, '#6b5644');
+  for (let i = 0; i < 9; i++) B.brick(R(-86, -78.4), roofY(17) + .3 + R(0, .2), R(14, 19), .75, .25, .36, R(0, 3), brickTone());
+  line([-77.85, 8.4, 14], [-77.85, 7.9, 23], .25, '#3b3733', .03); line([-77.9, 8.4, 14], [-84, 9.4, 13.2], .3, '#3b3733', .03); B.ball(-77.75, 7.1, 27.7, .2, .32, .18, '#c9c8c0');
+
+  /* toilet: small white room, plank door towards the yard, firewood on the roof */
+  box(-91, 6.6, -85.2, 13.4, 6.9, wash); box(-91.4, 6.1, -84.7, 13.4, .28, M.cement, M.cement, 6.9);
+  B.bit(-85.2, .3, 8.1, -85.06, 6.35, 11.5, '#a9a392'); B.bit(-85.1, .35, 8.3, -85, 6.15, 11.3, '#e8e6de'); for (let z = 8.9; z < 11.2; z += .6) B.bit(-85, .4, z, -84.985, 6.1, z + .05, '#98937f'); for (const y of [1.3, 5.2]) B.bit(-85, y, 8.35, -84.95, y + .3, 11.25, '#dedbd1');
+  B.bit(-85, 3.4, 8.55, -84.86, 3.52, 9.15, '#55504a'); B.brick(-84.7, .15, 9.8, .4, .28, .85, 0, brickTone());
+  for (let i = 0; i < 170; i++) { const x = R(-91.2, -85.4), z = R(6.6, 12.8), a = R(-.6, .6) + (i % 4 ? 1.5 : 0), L = R(.8, 2.1), y = 7.25 + R(0, .85); B.pole([x - L * Math.cos(a) / 2, y + R(-.1, .2), z - L * Math.sin(a)], [x + L * Math.cos(a) / 2, y + R(-.1, .2), z + L * Math.sin(a)], R(.03, .075), ['#6b5644', '#54443a', '#836c55'][i % 3]); }
+  for (let i = 0; i < 9; i++) B.ball(R(-87, -85.4), 7.7 + R(0, .4), R(11.6, 13), R(.2, .35), R(.06, .13), R(.2, .4), '#dddad2');
+  /* bamboo ladder leaning on the white room */
+  { const at = (s, t) => [-83.9 + s * (1.9 - .35 * t), 11.6 * t, 9.1 + 4.5 * t]; for (const s of [0, 1]) for (let i = 0; i < 6; i++) B.pole(at(s, i / 6), at(s, (i + 1) / 6), .115 - .004 * i, i % 2 ? '#b59a72' : '#a68b64'); for (let i = 0; i < 9; i++) { const t = .09 + i * .105, a = at(-.12, t), b = at(1.12, t); B.pole(a, [b[0], b[1] + R(-.1, .1), b[2]], .085, '#b89e78'); } block(-84, 10.2, -81.9, 13.4, 7); }
+  /* water pipe, tap and the wet ground under it */
+  const pv = '#e6e8e6'; B.pole([-78.3, 0, 13.15], [-78.3, 3.1, 13.15], .07, pv); B.pole([-78.3, 3.1, 13.15], [-85, 3.5, 13.15], .07, pv); B.pole([-78.3, .1, 13.15], [-77.6, .06, 11.2], .07, pv);
+  B.pole([-81, 0, 12.9], [-81, 4.7, 13], .12, '#a88d56'); B.pole([-81, 4.6, 13], [-81, 4.6, 12.5], .05, '#d8dcdd'); B.ball(-81, 4.72, 12.7, .1, .07, .1, '#d8dcdd');
+  box(-85.1, 7.9, -82, 11.7, .14, M.cement); { const m = put(new T.Mesh(new T.CircleGeometry(1, 40), plain('#5f4c34', { roughness: .12, transparent: true, opacity: .72 })), -80.6, .035, 9.9, world); m.rotation.x = -Math.PI / 2; m.scale.set(3.1, 2.3, 1); m.castShadow = false; }
+  B.brick(-83, .2, 8.8, .28, .08, .75, .5, '#2f6fc0'); B.brick(-82.6, .2, 9.2, .28, .08, .75, 1, '#2f6fc0');
+
+  /* half-full sacks: flat, creased, tied at the neck */
+  const sack = (x, z, w, k) => { const g = new T.SphereGeometry(1, 22, 14), p = g.attributes.position, s = R(0, 9); for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), n = 1 + .1 * Math.sin(a * 6 + s) * Math.sin(c * 5 + b * 7 + s) + .05 * Math.sin(b * 17 + a * 9), neck = b > .55 ? 1 - 1.5 * (b - .55) : 1.12; p.setXYZ(i, a * n * neck, Math.max(-.62, b * (b > .55 ? 1.25 : 1)) + .62, c * n * neck); }
+    g.computeVertexNormals(); const m = put(new T.Mesh(g, weather(plain(k, { roughness: 1 }), { foot: 1, grime: .9, mould: 0 })), x, 0, z, world); m.scale.set(w * .5, w * .62, w * .42); m.rotation.set(R(-.1, .1), R(0, 6), R(-.22, .22)); };
+  /* lean-to between that room and the house */
+  for (const [z, h] of [[30, 7.6], [34.4, 7.3], [38.6, 7], [43, 6.7]]) { post(-77.9 + R(-.15, .15), z, h); post(-89, z, h + .3, .2); B.pole([-89.6, h + .15, z], [-76.6, h - .1, z + R(-.3, .3)], .15, '#64503f'); }
+  for (const x of [-77.8, -82, -86]) B.pole([x, 7.75, 28.4], [x + R(-.4, .4), 6.95, 44], .13, '#6b5644');
+  tin(-89.8, -77, 28, 38.6, 8.1, 7.5, '#62a4de', -.15); tin(-89.8, -76.1, 37.8, 44.6, 7.45, 7.15, '#a4a59c', -.25); B.pole([-88, 8.1, 39], [-78.5, 7.8, 40.4], .32, '#6a5747');
+  box(-90, 28, -89.3, 45.4, 7, M.red, M.coping); box(-89.3, 44.6, -82, 45.4, 7, M.red, M.coping); box(-89.3, 36, -83.6, 36.7, 4.4, M.red, M.coping);
+  cloth(-77.6, 7.2, 29.2, 2, 6.6, '#ded9c9', world, 1.45); cloth(-77.5, 7.3, 28.8, 1.2, 3.6, '#c7ae4e', world, 1.6); cloth(-77.7, 6.7, 36.6, 2.6, 3.2, '#b9ab98', world, 1.6); cloth(-77.7, 6.6, 41, 2.3, 3.3, '#5c2f36 #cfc5bd stripe', world, 1.55);
+  for (const [x, y, z, a, b, c, k] of [[-81.5, .7, 32, 1.1, .8, .9, '#dedbd0'], [-83, .6, 33.6, 1, .7, 1, '#c5ae55'], [-81, .55, 35, .9, .6, .8, '#d6d2c4'], [-84.6, .8, 31, 1, .9, .9, '#cfcabb'], [-82.4, .55, 41.8, 1, .6, .8, '#b8a04c']]) sack(x, z, a * 1.5, k);
+  { const w = put(new T.Mesh(new T.TorusGeometry(1.5, .1, 8, 28), plain('#4a413a', { metalness: .3 })), -80.4, 2.3, 39.6, world); w.rotation.y = .5; B.pole([-80.4, 2.3, 39.6], [-81.6, 2.3, 40.3], .1, '#4a413a'); for (const d of [-.8, .8]) B.pole([-81.6, 2.4, 40.2], [-81.7 + d * .4, 0, 40.2 + d], .11, '#574638'); }   // fodder-cutting wheel
+  /* cut grass on a blue sheet, a basket, a sack by the wall */
+  B.pole([-74.6, 0, 32.6], [-74.6, .07, 32.6], 1.75, '#3b8ec4'); for (let i = 0; i < 260; i++) { const a = R(0, 6.3), r = 1.45 * Math.sqrt(R(0, 1)), y = .1 + R(.4, 1) * (1 - r / 1.6) * .8, t = R(0, 6.3); B.pole([-74.6 + r * Math.cos(a), y, 32.6 + r * Math.sin(a)], [-74.6 + r * Math.cos(a) + .4 * Math.cos(t), y + R(0, .12), 32.6 + r * Math.sin(a) + .4 * Math.sin(t)], .022, ['#5f8a35', '#789c44', '#4d7630'][i % 3]); }
+  { const m = put(new T.Mesh(new T.SphereGeometry(.95, 18, 6, 0, 7, Math.PI * .62, Math.PI * .38), plain('#a08660', { side: T.DoubleSide })), -75.8, .95, 27.2, world); m.scale.y = .8; m.position.y = .78; }
+  
+  for (let i = 0; i < 42; i++) { const t = i / 41, x = -74.9 - 1.9 * t + .5 * Math.sin(t * 5), z = 31 - 12 * t; if (R(0, 1) > .08) B.brick(x, .07, z, .38, .24, .3 + .4 * R(.7, 1), R(-.15, .15), brickTone()); }
+
+  sack(-77, 21.6, 1.9, '#cbc8bd'); sack(-76.2, 20.2, 1.2, '#cfc48f');
+
+  /* rail beside the white wall */
+  for (const [x, z, h] of [[-75.7, 16.4, 3.3], [-76, 13, 2.9]]) B.pole([x, 0, z], [x + R(-.1, .1), h, z], .13, '#77654f'); B.pole([-75.5, 2, 17.8], [-76.1, 2.8, 11.6], .13, '#7d6a53');
+
+  /* brick stub, dry stems by the toilet, banana plants behind */
+  box(-101, 24, -96, 26.5, 5.2, M.red, M.coping);
+  for (let i = 0; i < 26; i++) { let p = [R(-93.4, -90.5), 0, R(4.2, 7.6)], d = [R(-.25, .3), 1, R(-.25, .2)], r = R(.035, .075); for (let k = 0; k < 7; k++) { const L = R(1, 1.7), q = [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L]; B.pole(p, q, r, i % 2 ? '#8b7a66' : '#9c8a73'); p = q; r *= .82; d = [d[0] + R(-.25, .25), R(.6, 1), d[2] + R(-.25, .25)]; } }
+  const g = new T.PlaneGeometry(1.9, 8, 4, 12), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) / 8 + .5, x = p.getX(i) * Math.pow(Math.sin(Math.PI * Math.min(1, .07 + .93 * t)), .55); p.setXYZ(i, x, 5.6 * t - 5.4 * t * t * t + .22 * Math.abs(x), 6.6 * t); } g.computeVertexNormals();
+  const at = [[-98.5, 19.5, 9], [-101.5, 21, 11], [-105, 19, 10], [-108, 23, 11.5], [-103, 27.5, 12], [-97.5, 29, 9.5], [-111, 18, 9]], N = 10, o = new T.Object3D(), c = new T.Color(), im = new T.InstancedMesh(g, new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .6 }), at.length * N), S = kit(T, trees);
+  at.forEach(([x, z, h], i) => { S.pole([x, 0, z], [x + R(-.3, .3), h, z + R(-.3, .3)], .42, '#8f9a58'); for (let k = 0; k < N; k++) { const s = R(.75, 1.15); o.position.set(x, h - R(0, 1), z); o.rotation.set(R(-.5, .35), k * 2.4 + R(-.3, .3), R(-.15, .15), 'YXZ'); o.scale.set(s, s, s); o.updateMatrix(); im.setMatrixAt(i * N + k, o.matrix); im.setColorAt(i * N + k, c.setHSL(R(.24, .29), R(.4, .55), R(.2, .32))); } });
+  im.castShadow = im.receiveShadow = true; im.raycast = () => {}; trees.add(im); S.done();
 }
 
 /* Hedge with yellow flowers along the field fence, shrubs by the temple and the dwara. Runs after the trees, which make the leaf picture. */
 export function buildGarden({ T, R, trees, leaf }) {
   const L = [], F = [], bush = (x, y, z, rx, ry, rz, n, hue) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), b = Math.acos(R(-.5, 1)), k = R(.72, 1.05); L.push([x + rx * k * Math.sin(b) * Math.cos(a), Math.max(.15, y + ry * k * Math.cos(b)), z + rz * k * Math.sin(b) * Math.sin(a), R(.5, 1), hue + R(-.02, .03), R(.35, .55), R(.27, .5) * (.65 + .35 * Math.cos(b))]); if (F.flowers && R(0, 1) < .075) F.push([L.at(-1), 0]); } };
   F.flowers = true; for (let x = -46; x < -3; x += R(1.6, 2.6)) bush(x, R(.2, .9), -11.6 + R(-.6, .4), R(1.4, 2.3), R(1.7, 3.1), R(1, 1.6), 95, .25);
-  F.flowers = false; for (const [x, z, r, h] of [[-52.6, 14.4, 1.4, 2.4], [-48.5, 13.8, 1.2, 2], [-47.6, 21.4, 1.3, 3.4], [-1.6, 25, 1.4, 2.6], [-2.2, 9.6, 1.5, 2.8], [-12.5, -.9, 1, 1.4], [-25, 11, 1, 1.5]]) bush(x, h * .4, z, r, h, r, 120, .24);
+  F.flowers = false; for (const [x, z, r, h] of [[-52.6, 14.4, 1.4, 2.4], [-48.5, 13.8, 1.2, 2], [-47.6, 21.4, 1.3, 3.4], [-1.6, 25, 1.4, 2.6], [-2.2, 9.6, 1.5, 2.8], [-12.5, -.9, 1, 1.4], [-25, 11, 1, 1.5], [-83.4, 12.7, .6, 1.5], [-88, 4.9, 2.2, 1.3], [-92.2, 6, 1.5, 2.6], [-93, 11, 1.4, 2], [-79.6, 12.7, .6, 1]]) bush(x, h * .4, z, r, h, r, 120, .24);
   const o = new T.Object3D(), c = new T.Color(), im = new T.InstancedMesh(new T.PlaneGeometry(1, 1), leaf, L.length); L.forEach(([x, y, z, s, h, sat, l], i) => { o.position.set(x, y, z); o.rotation.set(R(-1, 1), R(0, 6.3), R(-1, 1)); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(h, sat, l)); });
   im.castShadow = im.receiveShadow = true; im.raycast = () => {}; trees.add(im);
   const fl = new T.InstancedMesh(new T.IcosahedronGeometry(.13, 0), new T.MeshStandardMaterial({ roughness: .8 }), F.length); F.forEach(([[x, y, z]], i) => { o.position.set(x, y + .1, z + (z > -11.6 ? .15 : -.15)); o.rotation.set(0, 0, 0); o.scale.set(1.2, .7, 1.2); o.updateMatrix(); fl.setMatrixAt(i, o.matrix); fl.setColorAt(i, c.set(i % 4 ? '#f0c022' : '#f3d65a')); }); fl.raycast = () => {}; trees.add(fl);

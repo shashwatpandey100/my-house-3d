@@ -35,7 +35,7 @@ Object.assign(T.ShaderChunk, {
     /* mist lying behind Monu's plot, behind the house next to Golu and along that house's right side: it thickens slowly, in uneven patches,
        is thinner higher up, and never hides things completely */
     float puff = .6 * fn(q * .045 + 5.) + .28 * fn(q * .11) + .12 * fn(q * .27); vec2 w = q + 16. * (vec2(puff, fn(q * .05 + 30.)) - .5);
-    float deepM = inner(w.x - 39., w.y - 97.), deepG = inner(-42. - w.x, w.y - 89.), deepR = -82. - w.x;
+    float deepM = inner(w.x - 39., w.y - 97.), deepG = inner(-42. - w.x, w.y - 89.), deepR = -82. - 30. * (1. - smoothstep(44., 66., w.y)) - w.x;
     float mist = 1. - exp(-max(0., deepM) / 11. - max(0., deepG) / 7.5 - max(0., deepR) / 13.);
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mist * (.66 + .3 * puff) * (1. - .3 * smoothstep(3., 22., vFogY)));
   #endif` });
@@ -203,7 +203,7 @@ function rod(a, b, r, mat, parent = world) {
 }
 
 /* ---------- ground, road and farms ---------- */
-flat(rect(-125, -1, 89, 400), M.soil, -.06); flat(rect(-86, -.2, -19.4, 12.5), M.village, -.035);
+flat(rect(-125, -1, 89, 400), M.soil, -.06); flat(rect(-116, -.2, -19.4, 12.5), M.village, -.035);
 /* the road runs straight along the front and on past Monu's plot; at his corner a second road branches off to the back */
 const arc = (cx, cz, rad, a0, a1) => Array.from({ length: 13 }, (_, i) => { const t = (a0 + (a1 - a0) * i / 12) * Math.PI / 180; return [cx + rad * Math.cos(t), cz + rad * Math.sin(t)]; });
 flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [100.6, 700], [88.3, 700], ...arc(86, 2.3, 2.3, 0, -90), [-700, 0]], M.village, -.02);
@@ -323,7 +323,7 @@ let leaf; const trunks = [];
       for (let k = 0; k < 2; k++) U[i * 2 + k] = m.lo[k] + u[i * 2 + k] / 65535 * (m.hi[k] - m.lo[k]); }
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin.buffer, at(3), m.i), 1)); g.normalizeNormals(); return g; };
   // x, z, height, type (a = wide old tree, b = younger rounder tree)
-  const spots = [[-4.5, 12, 19, 'b'], [-4.5, 21.5, 18, 'b'], [-3.4, 30.2, 16, 'b'], [-25.5, 13.5, 27, 'a'], [-90, 33, 27, 'a'], [70, 8, 26, 'a'], [80, 24, 19, 'b'], [24, 141, 26, 'a'], [74, 128, 21, 'b'], [-98, 60, 25, 'a'], [-100, 118, 27, 'a'], [-108, -36, 22, 'b'], [112, 60, 21, 'a'], [-30, 152, 26, 'b'],
+  const spots = [[-4.5, 12, 19, 'b'], [-4.5, 21.5, 18, 'b'], [-3.4, 30.2, 16, 'b'], [-25.5, 13.5, 27, 'a'], [-107, 37, 32, 'a'], [70, 8, 26, 'a'], [80, 24, 19, 'b'], [24, 141, 26, 'a'], [74, 128, 21, 'b'], [-112, 64, 25, 'a'], [-100, 118, 27, 'a'], [-108, -36, 22, 'b'], [112, 60, 21, 'a'], [-30, 152, 26, 'b'],
     [84, -34, 28, 'a'], [97, -46, 25, 'b'], [74, -52, 23, 'a'], [90, -42, 27, 'b'], [78, -42, 25, 'b'], [66, -44, 21, 'b'], [104, -36, 24, 'a'], [88, -54, 26, 'a'], [96, -28, 17, 'b'], [70, -33, 18, 'b'], [106, -17.5, 38, 'b', .42]];      // the grove in the field, and one tall thin tree by the road
   trunks.push(...spots, [-46, 20, 16]);
   for (const [k, bin] of [['a', treeA], ['b', treeB]]) { const s = spots.filter(t => t[3] === k), o = new T.Object3D(), c = new T.Color();
