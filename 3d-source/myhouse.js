@@ -52,7 +52,8 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   lawn(G + PATH + .1, 80.5, 0, 108.7);                                                                                  // back-left garden
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
 
-  /* ---------- bamboo: thin stems close together, leaves from knee height to above the wall ---------- */
+  /* ---------- decorative bamboo: a low, dense hedge with thin stems and small leaves ---------- */
+  const TOP = 5;                                         // height of the hedge in feet
   const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [CAR[2] + .1, .4, L, .4 + BED], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, the front beside the car space, and a show row in the back garden
   const stemMap = paint(64, 1, 1, (g, p) => { g.fillStyle = '#fff'; g.fillRect(0, 0, p, p); g.fillStyle = 'rgba(70,60,30,.75)'; g.fillRect(0, 0, p, 3); g.fillStyle = 'rgba(255,255,240,1)'; g.fillRect(0, 3, p, 4); g.fillStyle = 'rgba(60,70,20,.2)'; g.fillRect(0, 7, p, 10); }); stemMap.map.wrapS = stemMap.map.wrapT = T.RepeatWrapping; stemMap.roughness = .55;
   const stem = new T.CylinderGeometry(.45, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 13 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
@@ -73,20 +74,20 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const house = parent; parent = screen;                 // the bamboo and its beds go in their own group, with their own tick
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
-    flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
+    flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, TOP);
     if (!alongZ) { box(x0, z1 - .18, x1, z1, .24, kerb, kerb, 0, parent); box(x0, z0, x0 + .18, z1 - .18, .24, kerb, kerb, 0, parent); }
     else box(x1 > 20 ? x0 : x1 - .18, x1 > 20 ? z0 + BED : z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent);
     if (z1 === GHUR) box(x1 > 20 ? x0 + .18 : 1.3, z1 - .18, x1 > 20 ? 37.7 : x1 - .18, z1, .24, kerb, kerb, 0, parent);
     const n = Math.ceil(len / 20), at = (s, w, y) => alongZ ? o.position.set(mid + w, y, s) : o.position.set(s, y, mid + w);
     for (let k = 0; k < n; k++) { const s0 = from + len * k / n, s1 = from + len * (k + 1) / n, S = s1 - s0, tops = [];
-      many(stem, stemMap, Math.round(S * 2.6), () => { const s = R(s0, s1), h = R(11.5, 14.8), r = R(.038, .07); at(s, R(-.7, .7), .08); o.rotation.set(R(-.035, .035), R(0, 6.3), R(-.035, .035)); o.scale.set(r, h, r); c.setHSL(R(.17, .27), R(.35, .5), R(.24, .42)); });
-      for (const g of sprays) many(g, leafMat, Math.round(S * (alongZ ? 34 : 52) * LITE), () => {
-        const y = 1.7 + 12.6 * Math.pow(R(0, 1), .82), high = Math.max(0, Math.min(1, (y - 8) / 4)), open = R(0, 1) < .72, t = R(0, 1), face = !alongZ && R(0, 1) < .5 ? -1 : 1, w = face * (open ? .15 + (.45 + .5 * high) * t : -.55 * t), turn = face * (open ? 1 : -1);      // the front row is full on both sides, as it is seen from the road too
+      many(stem, stemMap, Math.round(S * 5), () => { const s = R(s0, s1), h = TOP * R(.82, 1.08), r = R(.016, .03); at(s, R(-.7, .7), .08); o.rotation.set(R(-.035, .035), R(0, 6.3), R(-.035, .035)); o.scale.set(r, h, r); c.setHSL(R(.17, .27), R(.35, .5), R(.24, .42)); });
+      for (const g of sprays) many(g, leafMat, Math.round(S * (alongZ ? 40 : 52) * LITE), () => {
+        const y = .55 + (TOP - .55) * Math.pow(R(0, 1), .82), high = Math.max(0, Math.min(1, (y / TOP - .6) / .35)), open = R(0, 1) < .72, t = R(0, 1), face = !alongZ && R(0, 1) < .5 ? -1 : 1, w = face * (open ? .15 + (.55 + .2 * high) * t : -.6 * t), turn = face * (open ? 1 : -1);      // the front row is full on both sides, as it is seen from the road too
              // open = the side of the path, the other side is against the wall
-        at(R(s0, s1), w * path, y + (y > 12.5 ? R(-1.2, .6) : 0)); const out = alongZ ? 1.57 * path * turn : (path * turn > 0 ? 0 : 3.14), side = R(0, 1) < .5 ? -1 : 1;
-        o.rotation.set(R(-.3, .7), out + side * (high > .5 && open ? R(0, 1.3) : R(.85, 1.6)), R(-.4, .4)); o.scale.setScalar(R(.75, 1.15)); const deep = open ? 1 - t : .6;
+        at(R(s0, s1), w * path, y + (y > TOP * .88 ? R(-.4, .25) : 0)); const out = alongZ ? 1.57 * path * turn : (path * turn > 0 ? 0 : 3.14), side = R(0, 1) < .5 ? -1 : 1;
+        o.rotation.set(R(-.3, .7), out + side * (high > .5 && open ? R(0, 1.3) : R(.85, 1.6)), R(-.4, .4)); o.scale.setScalar(R(.42, .68)); const deep = open ? 1 - t : .6;
         c.setHSL(.275 - .05 * high + R(-.02, .02), R(.55, .72), (.17 + .1 * high + R(-.04, .06)) * (1 - .4 * deep)); });
-      for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S - (n > 1 ? 0 : .7), 10), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 5 + w, uv.getY(i) * 10 / 5); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, 7.2); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
+      for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S - (n > 1 ? 0 : .5), TOP * .74), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 2.6 + w, uv.getY(i) * TOP * .74 / 2.6); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, TOP * .5); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
   }
 
   parent = house;
