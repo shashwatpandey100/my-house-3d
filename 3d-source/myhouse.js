@@ -6,7 +6,7 @@ const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside th
 const GHUR = 10;                             // the first 10 ft from the road: nothing permanent may be built there
 const BED = 2, PATH = 2.75;                  // width of the bamboo strip and of the walking path
 
-export function buildMyHouse({ T, R, box, paint, plain, parent }) {
+export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const put = (m, x = 0, y = 0, z = 0) => { m.position.set(x, y, z); m.receiveShadow = true; parent.add(m); return m; };
   const block = (x0, z0, x1, z1, h) => { box(x0, z0, x1, z1, h, white, white, 0, parent).visible = false; };
 
@@ -68,6 +68,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent }) {
   const o = new T.Object3D(), c = new T.Color(); o.rotation.order = 'YXZ';
   const many = (geo, mat, n, each) => { const im = new T.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { each(i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); } im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); parent.add(im); return im; };
   many(new T.BoxGeometry(), stone, slabs.length, i => { const [x, z, w, d] = slabs[i]; o.position.set(x, .105 + R(0, .012), z); o.rotation.set(0, 0, 0); o.scale.set(w, .13, d); c.setScalar(R(.94, 1.04)); });
+  const house = parent; parent = screen;                 // the bamboo and its beds go in their own group, with their own tick
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
     flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
@@ -82,6 +83,8 @@ export function buildMyHouse({ T, R, box, paint, plain, parent }) {
         c.setHSL(.275 - .05 * high + R(-.02, .02), R(.55, .72), (.17 + .1 * high + R(-.04, .06)) * (1 - .4 * deep)); });
       for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S, 10.6), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 5 + w, uv.getY(i) * 10.6 / 5); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, 7.7); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
   }
+
+  parent = house;
 
   /* ghur gadda: iron posts pushed into the soil with thick wires between them, no brick or cement, so it can be taken out again */
   { const iron = new T.MeshStandardMaterial({ roughness: .45, metalness: .55 }), tube = new T.CylinderGeometry(1, 1, 1, 8), up = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), bars = [], knots = [];
