@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE } from './walk.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { LIFT } from './rooms3d.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { LIFT } from './rooms3d.js'; import { FL } from './house.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -444,7 +444,7 @@ for (const s of rooms.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visi
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, 5.5, -9.5], [16.5, 7.6, 42]], inside: [[14.6, 7, 44.6], [14.6, 6.4, 72]], aangan: [[7.9, 7, 80.6], [16.5, 5.6, 68]], bedroom: [[2.6, 7, 85.2], [14.5, 5.6, 97]], around: [[13.5, 5.5, 4], [14.6, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[14.6, FL + EYE, 44.6], [14.6, 6.4, 72]], aangan: [[7.9, FL + EYE, 80.6], [16.5, 5.6, 68]], bedroom: [[2.6, FL + EYE, 85.2], [14.5, 5.6, 97]], around: [[13.5, EYE, 4], [14.6, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
 const STAND = ['road', 'inside', 'aangan', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
@@ -456,7 +456,8 @@ const stand = () => {                     // eyes at head height, moving a littl
   const k = calm ? 0 : me.sway, side = Math.cos(me.phase) * .13 * k, lift = Math.sin(me.phase * 2) * .16 * k - (calm ? 0 : me.dip);
   cam.position.set(me.x - Math.cos(yaw) * side, me.feet + EYE + lift, me.z + Math.sin(yaw) * side); face(); cam.rotateZ(-Math.cos(me.phase) * .007 * k);
 };
-const lens = () => look ? (cam.aspect < 1 ? 72 : 58) : 42;
+/* walking: 74 degrees from left to right on every wide screen, the same as a 24 mm photo of a room, so rooms look neither stretched nor cramped */
+const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
 const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
