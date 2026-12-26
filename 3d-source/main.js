@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE } from './walk.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -118,7 +119,7 @@ const village = () => {
       float id = fh(bk.zw + 3.), id2 = fh(bk.zw * 1.7 + 41.), inside = onRoad(wp), laid = step(.08 + .42 * id * id + .7 * smoothstep(.45, .8, fn(mw * .45 + 19.)), onRoad(mw)) * step(0., inside);
       laid = mix(smoothstep(.1, .5, inside), laid, crisp);
       /* grassy soil beside the road, fading to plain sand where the plots begin */
-      float beside = max(max(-wp.y, wp.x - 88.3), min(min(wp.x - 60., 87.6 - wp.x), min(wp.y - 1., 33. - wp.y)));
+      float beside = max(max(-wp.y, wp.x - 88.3), min(min(wp.x - 60., 87.6 - wp.x), min(wp.y - 1., 33. - wp.y))); beside = max(beside, min(min(wp.x + 86., -19.4 - wp.x), min(wp.y + 3., 12.5 - wp.y)));
       float grow = smoothstep(.2, 2.4, beside + 2. * (mid - .5)), lush = grow * smoothstep(.26, .55, .5 * big + .3 * mid + .2 * small);
       vec3 soil = grit * vec3(1.5, 1.6, 1.92) * mix(1., .72 + .2 * mid, grow);
       soil = mix(soil, mix(vec3(.13, .155, .05), vec3(.25, .235, .11), fn(wp * 2.1 + 4.)) * (.55 + .5 * fine) * (.7 + .6 * small), lush * .8);
@@ -163,7 +164,7 @@ const M = {
     for (let x = 0; x < p; x++) { const v = 160 + 32 * Math.sin(x / p * Math.PI * 20); g.fillStyle = `rgb(${v},${v + 4},${v + 7})`; g.fillRect(x, 0, 1, p); }
     for (let i = 0; i < 24; i++) { g.fillStyle = 'rgba(135,78,44,.22)'; g.fillRect(R(0, p), R(0, p), R(6, 40), R(3, 9)); }
   }),
-  concrete: plain('#b9b6ab'), rust: plain('#7a4a34'), wood: plain('#7d5a3a'), green: plain('#1f6f64'), dark: plain('#2c2723'),
+  concrete: plain('#b9b6ab'), rust: plain('#7a4a34'), tape: plain('#dfe1e4'), wood: plain('#7d5a3a'), green: plain('#1f6f64'), dark: plain('#2c2723'),
   bark: plain('#6d5a47'), orange: plain('#c8652f'), cream: plain('#dcc88c'), peach: plain('#d2a184'), frame: plain('#46291d'), glass: plain('#1d2a2c', { roughness: .25 }), gold: plain('#b78a2c')
 };
 
@@ -201,25 +202,8 @@ function rod(a, b, r, mat, parent = world) {
   m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.castShadow = true; parent.add(m); return m;
 }
 
-/* Fronts face the road. Seen from the road, LEFT is the bigger x and RIGHT is the smaller x. */
-function windowAt(cx, z, y, w, h, shade) {
-  box(cx - w / 2, z - .22, cx + w / 2, z, h, M.frame, M.frame, y);
-  const pw = (w - .8) / 3, top = h * .2; for (let i = 0; i < 3; i++) { const x = cx - w / 2 + .2 + i * (pw + .2); box(x, z - .27, x + pw, z - .2, h - top - .6, M.glass, M.glass, y + .2); box(x, z - .27, x + pw, z - .2, top, M.glass, M.glass, y + h - top - .2); }
-  if (shade) box(cx - w / 2 - 1.2, z - 1.7, cx + w / 2 + 1.2, z, .35, M.cream, M.cream, y + h + .7);
-}
-function doorAt(cx, z, y, w, h) { box(cx - w / 2 - .3, z - .24, cx + w / 2 + .3, z, h + .3, M.frame, M.frame, y); box(cx - w / 2, z - .3, cx + w / 2, z - .2, h, M.dark, M.dark, y); }
-function entrance(x0, x1, z, h, { porch, at = .5, door = .5, wins, ww, wh, depth = 8 }) {
-  const X = t => x1 - t * (x1 - x0), c = X(at), a = c - porch / 2, b = c + porch / 2, f = 1.5;
-  box(x0, z - .14, x1, z, h + .7, M.white); box(x0, z - .24, x1, z - .1, f + .1, M.cream);         // white front, cream base
-  box(x0, z - 2, a, z, .7, M.cream, M.roof, h - .1); box(b, z - 2, x1, z, .7, M.cream, M.roof, h - .1);   // cream band under the roof
-  box(a, z - depth, b, z, f, M.concrete); box(a - .8, z - depth - 1.5, b + .8, z - depth, f / 2, M.concrete); // porch floor and step
-  for (const x of [a + .3, b - 1.5]) box(x, z - depth + .3, x + 1.2, z - depth + 1.5, h - f + .5, M.white, M.white, f);
-  box(a - 1, z - depth - .8, b + 1, z, .35, M.white, M.white, h + .5); box(a - 1.3, z - depth - 1.1, b + 1.3, z, .75, M.cream, M.roof, h + .85);
-  doorAt(X(door), z - .14, f, 3.8, 7); for (const t of wins) windowAt(X(t), z - .14, f + 2, ww, wh, true);
-}
-
 /* ---------- ground, road and farms ---------- */
-flat(rect(-125, -1, 89, 400), M.soil, -.06);
+flat(rect(-125, -1, 89, 400), M.soil, -.06); flat(rect(-86, -.2, -19.4, 12.5), M.village, -.035);
 /* the road runs straight along the front and on past Monu's plot; at his corner a second road branches off to the back */
 const arc = (cx, cz, rad, a0, a1) => Array.from({ length: 13 }, (_, i) => { const t = (a0 + (a1 - a0) * i / 12) * Math.PI / 180; return [cx + rad * Math.cos(t), cz + rad * Math.sin(t)]; });
 flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [100.6, 700], [88.3, 700], ...arc(86, 2.3, 2.3, 0, -90), [-700, 0]], M.village, -.02);
@@ -284,6 +268,7 @@ flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [10
     const x = R(-90, 150), z = R(-10.9, -7.5); if (rnd() < bushy(x, z) * 1.5 - .2) weedAt(x, z, 1 + .5 * (z < -10));
     if (i % 2) { const a = R(-90, 150), b = a > 101 ? R(-1.7, 1.6) : R(-1.8, -.5); if ((a < 88 || a > 98) && rnd() < bushy(a + 40, b) - .1) weedAt(a, b, .75); }
     if (i % 2) { const b = R(3, 125), right = rnd() < .6, a = right ? R(95.8, 99.6) : R(88.7, 90.2); if (rnd() < bushy(b, a) - .1) weedAt(a, b, right ? 1 : .7); }
+    { const a = R(-84, -20), b = R(-1.5, 11.5); if (rnd() < bushy(a * .7, b) * 1.3 - .3 - (a < -54 && b > 5 ? .5 : 0)) weedAt(a, b, .8); }
     if (i % 4 === 0) { const a = R(61, 87), b = R(2, 32); if (rnd() < bushy(a, b) - .1) weedAt(a, b, 1); }
     if (i % 3 === 0) { const a = R(-90, 140), b = -4.6 + 3 * Math.sin(R(-1.4, 1.4)); if (bushy(a * 1.4 + 9, b) > .66) sprout.push([a, -.03, b, R(.06, .16), R(.15, .32), R(.21, .27), .55, R(.2, .3)]); }
   }
@@ -293,7 +278,7 @@ flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [10
 }
 { const front = [], side = []; for (let x = -140; x <= 172; x += 12) front.push([x, -10.5]);
   for (let x = 172; x > 105; x -= 12) side.push([x, 1.2]); side.push([99, 1.6]); for (let z = 13; z <= 190; z += 12) side.push([99, z]);
-  for (const p of [front, side]) p.forEach(([x, z], i) => { rod([x, -.4, z], [x + R(-.3, .3), 3.6, z], .13, M.wood); const b = p[i + 1]; if (b) for (const y of [1.5, 2.9]) rod([x, y, z], [b[0], y, b[1]], .025, M.concrete); });
+  for (const p of [front, side]) p.forEach(([x, z], i) => { rod([x, -.4, z], [x + R(-.3, .3), 3.6, z], .13, M.wood); const b = p[i + 1]; if (b) for (const y of [1.4, 2.3, 3.1]) { const m = [(x + b[0]) / 2, y - .22, (z + b[1]) / 2]; rod([x, y, z], m, .028, M.tape); rod(m, [b[0], y, b[1]], .028, M.tape); } });
   seed = 200438068; }                 // the stones and shed after this stay exactly as they are
 
 /* ---------- my land ---------- */
@@ -317,29 +302,11 @@ for (const x of [41.6, 56, 70.5, 85]) for (const z of [75.2, 85.5, 95.8]) {
   for (const [a, b] of [[-.35, -.35], [.35, -.35], [.35, .35], [-.35, .35]]) rod([x + a, 0, z + b], [x + a + R(-.25, .25), R(12.5, 14.5), z + b + R(-.25, .25)], .055, M.rust, monuNow);
   for (let y = 1; y < 12; y += 1.6) box(x - .4, z - .4, x + .4, z + .4, .06, M.rust, M.rust, y, monuNow);
 }
-house(39.05, 73, 87.5, 98, HOUSE_H, M.white, monuLater, M.cream);   // 25 ft deep, at the back of his plot
-into = monuLater; entrance(39.05, 87.5, 73, HOUSE_H, { porch: 17, wins: [.16, .84], ww: 5.5, wh: 4.8 }); into = world;
-
-/* ---------- Nikhil: open dwara, hall, then bedroom and kitchen ---------- */
-box(-18.4, 9, -.35, 35, 1.4, M.oldBrick, M.soil); box(-18.4, 7.8, -7, 9, .95, M.concrete); box(-18.4, 6.6, -7, 7.8, .5, M.concrete);
-box(-18.4, 28, -.35, 35, .5, M.oldBrick, M.soil, 1.4); box(-18.4, 9, -17.5, 28, .3, M.brick, M.brick, 1.4);
-house(-18.4, 35, -.3, 60, HOUSE_H, M.white); house(-18.4, 60, -.3, 76.7, HOUSE_H + 1.3, M.brick);
-box(-18.4, 34.8, -17.6, 35.1, HOUSE_H, M.brick);
-box(-16.7, 34.84, -12.9, 35.02, 7.2, M.peach, M.peach, 1.9); box(-16.4, 34.78, -13.2, 34.9, 6.9, M.dark, M.dark, 1.9);   // door on the right
-box(-7.3, 34.84, -2.9, 35.02, 3.9, M.peach, M.peach, 4.7); box(-7, 34.78, -3.2, 34.9, 3.3, M.dark, M.dark, 5);        // window on the left
-/* ---------- Golu, Pappu and the rest: simple blocks ---------- */
-house(-45, 73, -18.9, 104.5, HOUSE_H, M.brick);
-entrance(-45, -18.9, 73, HOUSE_H, { porch: 11.5, wins: [.13, .87], ww: 4, wh: 4.6, depth: 6.5 });
-house(-45, 105, -19.5, 136, HOUSE_H - 1, M.white);
-house(13.4, 100.4, 33, 126, HOUSE_H, M.brick);
-for (const x of [27.5, 17]) { box(x - .15, 100.22, x + 2.35, 100.42, 3.3, M.wood, M.wood, 4.9); box(x, 100.14, x + 2.2, 100.4, 3, M.green, M.green, 5.05); }
-house(-18.9, 110, 13, 137, HOUSE_H - .5, M.oldBrick);
-house(-82, 46, -48, 90, 12.5, M.white, world, M.cream);
-entrance(-82, -48, 46, 12.5, { porch: 16.5, at: .55, door: .5, wins: [.17, .87], ww: 5.2, wh: 5.4 });
-house(-84, 100, -50, 132, HOUSE_H, M.oldBrick);
-box(-51.5, 15.5, -48.5, 18.5, 3, M.white); for (const [x, z] of [[-51.2, 15.8], [-49, 15.8], [-51.2, 18], [-49, 18]]) box(x, z, x + .25, z + .25, 2.4, M.gold, M.gold, 3);
-box(-52, 15, -48, 19, .5, M.white, M.white, 5.3); box(-52.3, 14.7, -47.7, 19.3, .5, M.orange, M.orange, 5.8);
-{ const m = new T.Mesh(new T.ConeGeometry(2.6, 2.6, 4), M.white); m.rotation.y = Math.PI / 4; m.position.set(-50, 7.6, 17); m.castShadow = true; world.add(m); }
+/* ---------- neighbours' houses (homes.js) ---------- */
+const own = (n, fn) => { const keep = seed; seed = n; fn(); seed = keep; };      // own random numbers, so nothing else in the scene moves
+own(911, () => { const ctx = { T, M, box, house, photo, paint, plain, R, world, trees, HOUSE_H }, H = homeKit(ctx);
+  house(39.05, 73, 87.5, 98, HOUSE_H, M.plaster, monuLater, M.yellow); H.entrance(39.05, 87.5, 73, HOUSE_H, { porch: 17, wins: [.16, .84], ww: 5.5, wh: 4.8, parent: monuLater });
+  buildHomes(ctx, H); });
 
 /* ---------- electric poles ---------- */
 { const xs = [-120, -3, 85]; for (const x of xs) { rod([x, 0, -.9], [x, 24, -.9], .38, M.concrete); box(x - 1.6, -1, x + 1.6, -.8, .2, M.concrete, M.concrete, 22.6); }
@@ -356,16 +323,19 @@ let leaf; const trunks = [];
       for (let k = 0; k < 2; k++) U[i * 2 + k] = m.lo[k] + u[i * 2 + k] / 65535 * (m.hi[k] - m.lo[k]); }
     g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(N, 3)); g.setAttribute('uv', new T.BufferAttribute(U, 2)); g.setIndex(new T.BufferAttribute(new Uint16Array(bin.buffer, at(3), m.i), 1)); g.normalizeNormals(); return g; };
   // x, z, height, type (a = wide old tree, b = younger rounder tree)
-  const spots = [[-4.5, 12, 17, 'b'], [-4.5, 21.5, 15, 'b'], [-38, 14, 25, 'a'], [-68, 24, 18, 'b'], [70, 8, 26, 'a'], [80, 24, 19, 'b'], [24, 141, 26, 'a'], [74, 128, 21, 'b'], [-98, 60, 25, 'a'], [-100, 118, 27, 'a'], [84, -34, 28, 'a'], [97, -46, 25, 'b'], [74, -52, 23, 'a'], [-108, -36, 22, 'b'], [112, 60, 21, 'a'], [-30, 152, 26, 'b']];
-  trunks.push(...spots);
+  const spots = [[-4.5, 12, 19, 'b'], [-4.5, 21.5, 18, 'b'], [-3.4, 30.2, 16, 'b'], [-25.5, 13.5, 27, 'a'], [-90, 33, 27, 'a'], [70, 8, 26, 'a'], [80, 24, 19, 'b'], [24, 141, 26, 'a'], [74, 128, 21, 'b'], [-98, 60, 25, 'a'], [-100, 118, 27, 'a'], [-108, -36, 22, 'b'], [112, 60, 21, 'a'], [-30, 152, 26, 'b'],
+    [84, -34, 28, 'a'], [97, -46, 25, 'b'], [74, -52, 23, 'a'], [90, -42, 27, 'b'], [78, -42, 25, 'b'], [66, -44, 21, 'b'], [104, -36, 24, 'a'], [88, -54, 26, 'a'], [96, -28, 17, 'b'], [70, -33, 18, 'b'], [106, -17.5, 38, 'b', .42]];      // the grove in the field, and one tall thin tree by the road
+  trunks.push(...spots, [-46, 20, 16]);
   for (const [k, bin] of [['a', treeA], ['b', treeB]]) { const s = spots.filter(t => t[3] === k), o = new T.Object3D(), c = new T.Color();
     [[0, 0, 1], [1, 0, 1], [1, 1.3, .96], [1, 2.7, .92]].forEach(([j, turn, sc]) => { const m = TREES[k][j], im = new T.InstancedMesh(unpack(bin, m, j === 1), j ? leaves : bark, s.length);
-      s.forEach(([x, z, h], i) => { const f = (Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1, w = 1 + .12 * f; o.position.set(x, z < -14 || x > 101 ? WATER : -.05, z); o.rotation.set(0, f * 6.28 + turn, 0); o.scale.set(h * w * sc, h * sc, h * w * sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, j ? c.setRGB(.95 + .2 * f, 1.12 + .08 * f, .5 + .12 * f) : c.setRGB(2.3, 2, 1.75)); });
+      s.forEach(([x, z, h, , thin = 1], i) => { const f = (Math.sin(x * 12.9 + z * 78.2) * 43758.5) % 1, w = (1 + .12 * f) * thin; o.position.set(x, z < -14 || x > 101 ? WATER : -.05, z); o.rotation.set(0, f * 6.28 + turn, 0); o.scale.set(h * w * sc, h * sc, h * w * sc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, j ? c.setRGB(.95 + .2 * f, 1.12 + .08 * f, .5 + .12 * f) : c.setRGB(2.3, 2, 1.75)); });
       im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.raycast = () => {}; trees.add(im); }); }
   /* small leaf used for the creepers and weeds near the shed */
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
   for (let i = 0; i < 26; i++) { g.save(); g.translate(R(24, 104), R(24, 104)); g.rotate(R(0, 6.3)); const v = R(.75, 1.15); g.fillStyle = `rgb(${200 * v},${215 * v},${175 * v})`; g.beginPath(); g.ellipse(0, 0, 20, 6, 0, 0, 7); g.fill(); g.restore(); }
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
+
+own(733, () => buildGarden({ T, R, trees, leaf }));
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
