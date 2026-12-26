@@ -44,14 +44,15 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + i * w, b = z0 + j * d; slabs.push([a + (w - gap) / 2, b + (d - gap) / 2, w - gap, d - gap]); if (i) grow(a - gap, b, a, b + d - gap, 60, .13); if (j) grow(a, b - gap, a + w - gap, b, 60, .13); } };
   const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, a + 10.65, 22];
   pave(...CAR, 2, 5, .35);                                                                                              // car space
-  pave(a + .15, 22.2, a + PATH, 82.4, 1, 20); pave(-18.5 + a + .15, 79.9, a - .05, 82.4, 6, 1); pave(-18.5 + a + .15, 82.6, -18.5 + a + PATH, 108.65, 1, 9);   // Nikhil's side, turn, Golu's side
-  pave(L - PATH, 10.2, L - .15, 99.15, 1, 30); pave(CAR[2] + .2, 10.2, L - PATH - .2, 12.7, 6, 1);                      // Monu's side, and across the front
-  lawn(CAR[2] + .15, .15, L - .1, 10.05); lawn(-18.5 + a + PATH + .1, 82.5, 0, 108.7);                                  // front and back-left gardens
-  box(0, 82.5, .3, 108.7, .2, kerb, kerb, 0, parent);
+  const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a;                                                                // paths run right against the side walls; G = edge of the bamboo in the back garden
+  pave(w, 11.5, W, 80.4, 1, 23); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);  // Nikhil's side, turn, Golu's side
+  pave(39 - W, 12.9, 39 - w, 99.15, 1, 29); pave(CAR[2] + .2, 10.2, 37.5, 12.7, 7, 1);                                  // Monu's side, and across the front
+  lawn(CAR[2] + .15, .15, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
+  box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
   const LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
 
   /* ---------- bamboo: thin stems close together, leaves from knee height to above the wall ---------- */
-  const rows = [[T0, .4, a, 77 + T0], [-18.5 + T0, 77 + T0, a, 77 + T0 + BED], [-18.5 + T0, 77 + T0 + BED, -18.5 + a, 109.5 - T0], [L, .4, 39 - T0, 100 - T0]];
+  const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, and a show row in the back garden
   const stemMap = paint(64, 1, 1, (g, p) => { g.fillStyle = '#fff'; g.fillRect(0, 0, p, p); g.fillStyle = 'rgba(70,60,30,.75)'; g.fillRect(0, 0, p, 3); g.fillStyle = 'rgba(255,255,240,1)'; g.fillRect(0, 3, p, 4); g.fillStyle = 'rgba(60,70,20,.2)'; g.fillRect(0, 7, p, 10); }); stemMap.map.wrapS = stemMap.map.wrapT = T.RepeatWrapping; stemMap.roughness = .55;
   const stem = new T.CylinderGeometry(.45, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 13 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
   /* one spray: a fan of long folded leaves that hang from a twig */
@@ -72,7 +73,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
     flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
-    if (alongZ) box(x1 > 20 ? x0 : x1 - .18, z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent); else box(-18.5 + a, z1 - .18, x1, z1, .24, kerb, kerb, 0, parent);
+    box(x1 > 20 ? x0 : x1 - .18, z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent); if (z1 === GHUR) box(x1 > 20 ? x0 + .18 : 1.3, z1 - .18, x1 > 20 ? 37.7 : x1 - .18, z1, .24, kerb, kerb, 0, parent);
     const n = Math.ceil(len / 20), at = (s, w, y) => alongZ ? o.position.set(mid + w, y, s) : o.position.set(s, y, mid + w);
     for (let k = 0; k < n; k++) { const s0 = from + len * k / n, s1 = from + len * (k + 1) / n, S = s1 - s0, tops = [];
       many(stem, stemMap, Math.round(S * 2.6), () => { const s = R(s0, s1), h = R(11.5, 14.8), r = R(.038, .07); at(s, R(-.7, .7), .08); o.rotation.set(R(-.035, .035), R(0, 6.3), R(-.035, .035)); o.scale.set(r, h, r); c.setHSL(R(.17, .27), R(.35, .5), R(.24, .42)); });
