@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE } from './walk.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse } from './myhouse.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -10,7 +10,7 @@ import precastURL from './tex/precast.jpg'; import sandURL from './tex/sand.webp
 /* All sizes are in FEET. Stand on the road facing the land: the road is at z = 0,
    z grows towards the back. x = 0 is Nikhil's side, x = 39 is Monu's side. */
 const LAND = [[0,0],[39,0],[39,100],[13,100],[13,109.5],[-18.5,109.5],[-18.5,77],[0,77]];
-const GHUR = 10, WALL_H = 7, HOUSE_H = 11;
+const WALL_H = 7, HOUSE_H = 11;
 const WATER = -1.3;                    // the fields lie a little lower than the road and the land
 const FRONT_BEARING = 34;              // the front looks 34 degrees east of true north
 

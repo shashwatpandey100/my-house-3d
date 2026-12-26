@@ -3,7 +3,7 @@
 import { weather } from './homes.js';
 
 const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside the neighbours' houses; height where only open land lies next door
-const GHUR = 10;                             // the first 10 ft from the road: nothing permanent may be built there
+export const GHUR = 40;                      // the first 40 ft from the road: nothing permanent may be built there
 const BED = 2, PATH = 2.75;                  // width of the bamboo strip and of the walking path
 
 export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
@@ -21,9 +21,9 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '120,115,105'},${R(.03, .1)})`; g.fillRect(R(0, p), R(0, p), R(1, 5), R(1, 3)); } })), { foot: .7, grime: .15, mould: 0, top: TALL });
   brick.bumpMap = brick.map; brick.bumpScale = 3; brick.map.anisotropy = 8;
   const wall = (x0, z0, x1, z1, h, m) => { box(x0, z0, x1, z1, h, m, m, 0, parent); box(x0, z0, x1, z1, .22, cap, cap, h, parent); };
-  wall(0, GHUR + 1.3, T0, 35, LOW, brick); wall(0, 35, T0, 77, TALL, brick);                                                   // Nikhil's side
+  wall(0, GHUR + 1.3, T0, 77, TALL, brick);                                                   // Nikhil's side
   wall(39 - T0, GHUR + 1.3, 39, 73, LOW, brick); wall(39 - T0, 73, 39, 100, TALL, brick);                                     // Monu's side
-  for (const x of [0, 37.7]) { box(x, GHUR, x + 1.3, GHUR + 1.3, LOW + .7, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, LOW + .7, parent); }   // the wall ends in a pillar where the ghur gadda begins
+  for (const x of [0, 37.7]) { const h = (x ? LOW : TALL) + .7; box(x, GHUR, x + 1.3, GHUR + 1.3, h, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, h, parent); }   // the wall ends in a pillar where the ghur gadda begins
   wall(-18.5, 77, T0, 77 + T0, TALL, white); wall(-18.5, 77 + T0, -18.5 + T0, 109.5, TALL, white);                      // behind Nikhil, along Golu
   wall(-18.5 + T0, 109.5 - T0, 13, 109.5, TALL, white); wall(13 - T0, 100 - T0, 13, 109.5 - T0, TALL, white); wall(13, 100 - T0, 39 - T0, 100, TALL, white);   // back, step, Pappu
 
@@ -35,21 +35,22 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
     for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(90,84,72,${R(.04, .16)})`; g.fillRect(R(0, p), R(0, p), R(.6, 2), R(.6, 2)); } }), { foot: .1, grime: 0, mould: 0 });
   const kerb = plain('#a9a397', { roughness: 1 });
 
-  const slabs = [];
+  const slabs = [], LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
   const tufts = [];                                      // grass: [x, z, height, shade]
-  const grow = (x0, z0, x1, z1, per, tall = .2) => { for (let i = 0, n = (x1 - x0) * (z1 - z0) * per; i < n; i++) tufts.push([R(x0, x1), R(z0, z1), tall * R(.6, 1.3), R(0, 1)]); };
+  const grow = (x0, z0, x1, z1, per, tall = .2) => { for (let i = 0, n = (x1 - x0) * (z1 - z0) * per * LITE; i < n; i++) tufts.push([R(x0, x1), R(z0, z1), tall * R(.6, 1.3), R(0, 1)]); };
   const lawn = (x0, z0, x1, z1) => { flat(x0, z0, x1, z1, .09, turf); grow(x0, z0, x1, z1, 52); };
   /* a run of slabs with grass growing in the joints */
   const pave = (x0, z0, x1, z1, nx, nz, gap = .2) => { flat(x0, z0, x1, z1, .08, turf); const w = (x1 - x0 + gap) / nx, d = (z1 - z0 + gap) / nz;
     for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const a = x0 + i * w, b = z0 + j * d; slabs.push([a + (w - gap) / 2, b + (d - gap) / 2, w - gap, d - gap]); if (i) grow(a - gap, b, a, b + d - gap, 60, .13); if (j) grow(a, b - gap, a + w - gap, b, 60, .13); } };
   const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, a + 10.65, 22];
   pave(...CAR, 2, 5, .35);                                                                                              // car space
-  const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a;                                                                // paths run right against the side walls; G = edge of the bamboo in the back garden
-  pave(w, 11.5, W, 80.4, 1, 23); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);  // Nikhil's side, turn, Golu's side
-  pave(39 - W, 12.9, 39 - w, 99.15, 1, 29); pave(CAR[2] + .2, 10.2, 37.5, 12.7, 7, 1);                                  // Monu's side, and across the front
-  lawn(CAR[2] + .15, .4 + BED + .05, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
+  const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a, E = GHUR + 1.5;      // behind the ghur gadda the paths run right against the side walls; G = edge of the bamboo in the back garden
+  pave(CAR[0], 22.2, a + PATH, GHUR - .1, 1, 6); pave(1.5, GHUR + .1, a + PATH, E - .2, 2, 1);                          // from the car space to the wall, on Nikhil's side
+  pave(w, E, W, 80.4, 1, 13); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);     // along Nikhil, turn, along Golu
+  pave(a + PATH + .2, GHUR - 2.7, L - .15, GHUR - .1, 9, 1); pave(39 - W, GHUR + .1, 37.5, E - .2, 1, 1); pave(39 - W, E, 39 - w, 99.15, 1, 19);   // across the front of the house, and along Monu
+  lawn(CAR[2] + .15, .4 + BED + .05, L - .1, GHUR - 2.8); lawn(a + PATH + .1, 22.1, CAR[2] + .15, GHUR - 2.8);          // front garden, on the whole ghur gadda
+  lawn(G + PATH + .1, 80.5, 0, 108.7);                                                                                  // back-left garden
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
-  const LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
 
   /* ---------- bamboo: thin stems close together, leaves from knee height to above the wall ---------- */
   const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [CAR[2] + .1, .4, L, .4 + BED], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, the front beside the car space, and a show row in the back garden
@@ -95,12 +96,12 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   { const iron = new T.MeshStandardMaterial({ roughness: .45, metalness: .55 }), tube = new T.CylinderGeometry(1, 1, 1, 8), up = new T.Vector3(0, 1, 0), A = new T.Vector3(), B = new T.Vector3(), bars = [], knots = [];
     const bar = (p, q, w, col) => bars.push([p, q, w, col]), H = 6.4, wires = 11, X0 = .4, X1 = 38.6, Z0 = .25;
     const post = (x, z, big) => { bar([x, -.2, z], [x, H, z], big ? .12 : .085, '#6d7478'); bar([x, H, z], [x, H + .06, z], big ? .15 : .11, '#565c60'); };
-    const run = (x0, z0, x1, z1, props) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.5)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, at = t => [x0 + ux * L * t, z0 + uz * L * t];
+    const run = (x0, z0, x1, z1, props) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 2.8)), ux = (x1 - x0) / L, uz = (z1 - z0) / L, at = t => [x0 + ux * L * t, z0 + uz * L * t];
       for (let i = 0; i <= n; i++) { const [x, z] = at(i / n); if (i && i < n) post(x, z, false); for (let k = 0; k < wires; k++) { const y = .45 + k * (H - .75) / (wires - 1); knots.push([x, y, z]); if (i < n) { const [mx, mz] = at((i + .5) / n), [ex, ez] = at((i + 1) / n); bar([x, y, z], [mx, y - .025, mz], .03, '#a9b1b5'); bar([mx, y - .025, mz], [ex, y, ez], .03, '#a9b1b5'); } } }
       if (props) for (const [t, d] of [[0, 1], [1, -1]]) { const [x, z] = at(t); bar([x, 4.8, z], [x + ux * 2 * d, 0, z + uz * 2 * d], .06, '#6d7478'); }      // slanting supports at both ends
       block(Math.min(x0, x1) - .15, Math.min(z0, z1) - .15, Math.max(x0, x1) + .15, Math.max(z0, z1) + .15, H); };
-    for (const [x, z] of [[X0, Z0], [X0, 9.8], [X1, Z0], [X1, 9.8], [CAR[0] - .1, Z0], [CAR[2] + .1, Z0]]) post(x, z, true);
-    run(X0, Z0, X0, 9.8, true); run(X1, Z0, X1, 9.8, true); run(X0, Z0, CAR[0] - .1, Z0, false); run(CAR[2] + .1, Z0, X1, Z0, true);
+    for (const [x, z] of [[X0, Z0], [X0, GHUR - .2], [X1, Z0], [X1, GHUR - .2], [CAR[0] - .1, Z0], [CAR[2] + .1, Z0]]) post(x, z, true);
+    run(X0, Z0, X0, GHUR - .2, true); run(X1, Z0, X1, GHUR - .2, true); run(X0, Z0, CAR[0] - .1, Z0, false); run(CAR[2] + .1, Z0, X1, Z0, true);
     many(tube, iron, bars.length, i => { const [p, q, w, col] = bars[i]; A.set(...p); B.set(...q); o.position.copy(A).add(B).multiplyScalar(.5); const l = A.distanceTo(B); o.quaternion.setFromUnitVectors(up, B.sub(A).normalize()); o.scale.set(w, l, w); c.set(col); });
     many(new T.TorusGeometry(.1, .022, 5, 10), iron, knots.length, i => { o.position.set(...knots[i]); o.rotation.set(Math.PI / 2, 0, 0); o.scale.setScalar(1.1); c.set('#8d9599'); }); }
 
