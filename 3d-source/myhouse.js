@@ -30,7 +30,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   /* ---------- lawns, planting beds, paving ---------- */
   const flat = (x0, z0, x1, z1, y, m) => { const g = new T.PlaneGeometry(x1 - x0, z1 - z0), uv = g.attributes.uv, [a, b] = m.userData.size || [1, 1]; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / a, uv.getY(i) * (z1 - z0) / b); const o = put(new T.Mesh(g, m), (x0 + x1) / 2, y, (z0 + z1) / 2); o.rotation.x = -Math.PI / 2; return o; };
   const turf = paint(512, 6, 6, (g, p) => { g.fillStyle = '#4c6b25'; g.fillRect(0, 0, p, p); for (let i = 0; i < 26000; i++) { const x = R(0, p), y = R(0, p), a = R(0, 6.3), l = R(4, 12); g.strokeStyle = `hsla(${R(74, 100)},${R(38, 58)}%,${R(18, 42)}%,.7)`; g.lineWidth = R(.8, 1.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke(); } });
-  const mulch = paint(512, 3, 3, (g, p) => { g.fillStyle = '#33261b'; g.fillRect(0, 0, p, p); for (let i = 0; i < 9000; i++) { const x = R(0, p), y = R(0, p), a = R(0, 6.3), l = R(3, 16), dry = i % 9 === 0; g.strokeStyle = dry ? `rgba(${R(150, 190) | 0},${R(125, 155) | 0},${R(80, 105) | 0},.8)` : `rgba(${R(30, 85) | 0},${R(22, 62) | 0},${R(14, 42) | 0},.8)`; g.lineWidth = R(1, 3.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke(); } });
+  const mulch = paint(512, 3, 3, (g, p) => { g.fillStyle = '#4a3826'; g.fillRect(0, 0, p, p); for (let i = 0; i < 9000; i++) { const x = R(0, p), y = R(0, p), a = R(0, 6.3), l = R(3, 16), dry = i % 5 < 3; g.strokeStyle = dry ? `rgba(${R(150, 200) | 0},${R(122, 165) | 0},${R(76, 112) | 0},.75)` : `rgba(${R(30, 85) | 0},${R(22, 62) | 0},${R(14, 42) | 0},.8)`; g.lineWidth = R(1, 3.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke(); } });
   const stone = weather(paint(512, 7, 7, (g, p) => { g.fillStyle = '#dedbd2'; g.fillRect(0, 0, p, p); for (let i = 0; i < 700; i++) { const x = R(0, p), y = R(0, p), r = R(8, 60), l = g.createRadialGradient(x, y, 0, x, y, r); const c = i % 2 ? '255,253,246' : '176,168,150'; l.addColorStop(0, `rgba(${c},.09)`); l.addColorStop(1, `rgba(${c},0)`); g.fillStyle = l; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
     for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(90,84,72,${R(.04, .16)})`; g.fillRect(R(0, p), R(0, p), R(.6, 2), R(.6, 2)); } }), { foot: .1, grime: 0, mould: 0 });
   const kerb = plain('#a9a397', { roughness: 1 });
@@ -52,22 +52,20 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   lawn(G + PATH + .1, 80.5, 0, 108.7);                                                                                  // back-left garden
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
 
-  /* ---------- decorative bamboo: a low, dense hedge with thin stems and small leaves ---------- */
-  const TOP = 5;                                         // height of the hedge in feet
+  /* ---------- decorative bamboo, after the user's photo: separate stems with bare feet, and loose crowns that hang from about waist height ---------- */
+  const TOP = 8.5;                                         // height of the hedge in feet
   const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [CAR[2] + .1, .4, L, .4 + BED], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, the front beside the car space, and a show row in the back garden
   const stemMap = paint(64, 1, 1, (g, p) => { g.fillStyle = '#fff'; g.fillRect(0, 0, p, p); g.fillStyle = 'rgba(70,60,30,.75)'; g.fillRect(0, 0, p, 3); g.fillStyle = 'rgba(255,255,240,1)'; g.fillRect(0, 3, p, 4); g.fillStyle = 'rgba(60,70,20,.2)'; g.fillRect(0, 7, p, 10); }); stemMap.map.wrapS = stemMap.map.wrapT = T.RepeatWrapping; stemMap.roughness = .55;
-  const stem = new T.CylinderGeometry(.45, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 13 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
+  const stem = new T.CylinderGeometry(.14, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 6 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
   /* one spray: a fan of long folded leaves that hang from a twig */
   const spray = seedless => { const P = [], N = []; const v = new T.Vector3(), d = new T.Vector3(), s = new T.Vector3(), u = new T.Vector3(), at = new T.Vector3();
-    for (let i = 0; i < 12; i++) { const t = i / 11, yaw = (i % 2 ? 1 : -1) * R(.25, 1.25) * (1 - .5 * t), drop = R(-.75, .12), len = R(.42, .72), w = len * R(.085, .115); at.set(R(-.05, .05), -.12 * t, t * .62); d.set(Math.sin(yaw) * Math.cos(drop), Math.sin(drop), Math.cos(yaw) * Math.cos(drop)); s.crossVectors(d, v.set(0, 1, 0)).normalize(); u.crossVectors(s, d);
+    for (let i = 0; i < 12; i++) { const t = i / 11, yaw = (i % 2 ? 1 : -1) * R(.25, 1.25) * (1 - .5 * t), drop = R(-.75, .12), len = R(.42, .72), w = len * R(.07, .095); at.set(R(-.05, .05), -.12 * t, t * .62); d.set(Math.sin(yaw) * Math.cos(drop), Math.sin(drop), Math.cos(yaw) * Math.cos(drop)); s.crossVectors(d, v.set(0, 1, 0)).normalize(); u.crossVectors(s, d);
       const pt = (f, k, up) => [at.x + d.x * len * f + s.x * w * k + u.x * up, at.y + d.y * len * f + s.y * w * k + u.y * up - .18 * len * f * f, at.z + d.z * len * f + s.z * w * k + u.z * up], A = pt(0, 0, 0), B = pt(.34, -1, .025), C = pt(1, 0, 0), D = pt(.34, 1, .025);
       for (const [q, side] of [[[A, B, C], -.35], [[A, C, D], .35]]) for (const c of q) { P.push(...c); v.set(s.x * side, 1, s.z * side).addScaledVector(d, .25).normalize(); N.push(v.x, v.y, v.z); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; };
   const sprays = [spray(), spray(), spray()], leafMat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8 });
   /* leaves are lit from both sides alike, so the hedge has no black patches */
   leafMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
-  const shade = paint(512, 5, 5, (g, p) => { g.clearRect(0, 0, p, p); for (let i = 0; i < 1500; i++) { const x = R(0, p), y = R(0, p), t = R(.5, 2.6), l = R(34, 66), w = R(4, 7); g.fillStyle = `hsl(${R(92, 112)},${R(42, 58)}%,${R(17, 31)}%)`; for (const ox of [0, -p, p]) for (const oy of [0, -p, p]) { if (x + ox < -70 || x + ox > p + 70 || y + oy < -70 || y + oy > p + 70) continue; g.save(); g.translate(x + ox, y + oy); g.rotate(t); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .3, -w, l, 0); g.quadraticCurveTo(l * .3, w, 0, 0); g.fill(); g.restore(); } } });
-  shade.map.wrapS = shade.map.wrapT = T.RepeatWrapping; shade.emissive.set('#5f8f3a'); shade.emissiveIntensity = .1; shade.alphaTest = .5; shade.side = T.DoubleSide;
   const o = new T.Object3D(), c = new T.Color(); o.rotation.order = 'YXZ';
   const many = (geo, mat, n, each) => { const im = new T.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { each(i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); } im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); parent.add(im); return im; };
   many(new T.BoxGeometry(), stone, slabs.length, i => { const [x, z, w, d] = slabs[i]; o.position.set(x, .105 + R(0, .012), z); o.rotation.set(0, 0, 0); o.scale.set(w, .13, d); c.setScalar(R(.94, 1.04)); });
@@ -79,15 +77,17 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
     else box(x1 > 20 ? x0 : x1 - .18, x1 > 20 ? z0 + BED : z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent);
     if (z1 === GHUR) box(x1 > 20 ? x0 + .18 : 1.3, z1 - .18, x1 > 20 ? 37.7 : x1 - .18, z1, .24, kerb, kerb, 0, parent);
     const n = Math.ceil(len / 20), at = (s, w, y) => alongZ ? o.position.set(mid + w, y, s) : o.position.set(s, y, mid + w);
-    for (let k = 0; k < n; k++) { const s0 = from + len * k / n, s1 = from + len * (k + 1) / n, S = s1 - s0, tops = [];
-      many(stem, stemMap, Math.round(S * 5), () => { const s = R(s0, s1), h = TOP * R(.82, 1.08), r = R(.016, .03); at(s, R(-.7, .7), .08); o.rotation.set(R(-.035, .035), R(0, 6.3), R(-.035, .035)); o.scale.set(r, h, r); c.setHSL(R(.17, .27), R(.35, .5), R(.24, .42)); });
-      for (const g of sprays) many(g, leafMat, Math.round(S * (alongZ ? 40 : 52) * LITE), () => {
-        const y = .55 + (TOP - .55) * Math.pow(R(0, 1), .82), high = Math.max(0, Math.min(1, (y / TOP - .6) / .35)), open = R(0, 1) < .72, t = R(0, 1), face = !alongZ && R(0, 1) < .5 ? -1 : 1, w = face * (open ? .15 + (.55 + .2 * high) * t : -.6 * t), turn = face * (open ? 1 : -1);      // the front row is full on both sides, as it is seen from the road too
-             // open = the side of the path, the other side is against the wall
-        at(R(s0, s1), w * path, y + (y > TOP * .88 ? R(-.4, .25) : 0)); const out = alongZ ? 1.57 * path * turn : (path * turn > 0 ? 0 : 3.14), side = R(0, 1) < .5 ? -1 : 1;
-        o.rotation.set(R(-.3, .7), out + side * (high > .5 && open ? R(0, 1.3) : R(.85, 1.6)), R(-.4, .4)); o.scale.setScalar(R(.42, .68)); const deep = open ? 1 - t : .6;
-        c.setHSL(.275 - .05 * high + R(-.02, .02), R(.55, .72), (.17 + .1 * high + R(-.04, .06)) * (1 - .4 * deep)); });
-      for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S - (n > 1 ? 0 : .5), TOP * .74), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 2.6 + w, uv.getY(i) * TOP * .74 / 2.6); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, TOP * .5); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
+    for (let k = 0; k < n; k++) { const s0 = from + len * k / n, s1 = from + len * (k + 1) / n, stems = [], tuft = [];
+      for (let t = s0 + R(.2, .7); t < s1 - .1; t += R(.75, 1.35)) { stems.push([t, R(-.3, .3), TOP * R(.8, 1.06)]); if (R(0, 1) < .3) stems.push([t + R(.12, .26), R(-.3, .3), TOP * R(.7, .95)]); }      // now and then two stems from one root
+      for (const [t, w, h] of stems) { const foot = h * R(.3, .43);                        // where the crown begins; below it the stem is bare
+        const add = (y, rad) => { const a = R(0, 6.28), q = rad * Math.sqrt(R(.05, 1)); tuft.push([t + 1.25 * q * Math.cos(a), Math.max(-.6, Math.min(.85, path * (w + .75 * q * Math.sin(a)) + .1)) * path, y, a, q / rad, Math.max(0, Math.min(1, (y / TOP - .62) / .33))]); };
+        for (let i = 0, m = Math.round(44 * LITE); i < m; i++) { const u = R(0, 1); add(foot + (h - foot) * u, .35 + .75 * Math.sin(Math.PI * Math.min(1, .18 + .8 * u))); }
+        for (let i = 0; i < 6; i++) add(h + R(-.35, .12), .22);                           // the tip is leafy too
+        if (R(0, 1) < .28) { const y = R(1.5, foot - .3); for (let i = 0; i < 7; i++) add(y + R(-.3, .3), .5); } }                  // a small low branch on some stems
+      many(stem, stemMap, stems.length, i => { const [t, w, h] = stems[i], r = R(.045, .075); at(t, w, .08); o.rotation.set(R(-.03, .03), R(0, 6.3), R(-.03, .03)); o.scale.set(r, h, r); c.setHSL(R(.14, .24), R(.3, .45), R(.2, .36)); });
+      for (const [j, g] of sprays.entries()) { const mine = tuft.filter((_, i) => i % 3 === j); many(g, leafMat, mine.length, i => { const [t, w, y, a, out, high] = mine[i], ds = Math.cos(a), dw = Math.sin(a);
+        at(t, w, y); o.rotation.set(R(.05, .85), (alongZ ? Math.atan2(dw, ds) : Math.atan2(ds, dw)) + R(-.5, .5), R(-.35, .35)); o.scale.setScalar(R(.7, 1.1));
+        c.setHSL(.285 - .06 * high + R(-.02, .02), R(.55, .74), (.15 + .13 * high + R(-.03, .06)) * (.62 + .38 * out)); }); } }
   }
 
   parent = house;
