@@ -419,14 +419,14 @@ const dir = az => { const a = (az - FRONT_BEARING) * Math.PI / 180; return [Math
 const tags = [];                       // sizes and names are page elements, so the scene behind them can be blurred like the menu
 function tag(text, x, y, z, parent = sizes) { const e = document.createElement('div'); e.className = parent === sizes ? 'tag' : 'tag name'; e.textContent = text; $('#tags').append(e); const s = new T.Object3D(); s.position.set(x, y, z); parent.add(s); tags.push([s, e]); }
 function placeTags() {
-  for (const [s, e] of tags) { to.copy(s.position).project(cam); const on = s.parent.visible && s.visible && Math.abs(to.z) < 1 && Math.abs(to.x) < 1.1 && Math.abs(to.y) < 1.1; e.hidden = !on;
+  for (const [s, e] of tags) { to.copy(s.position).project(cam); const on = s.parent.visible && s.parent.parent.visible && s.visible && Math.abs(to.z) < 1 && Math.abs(to.x) < 1.1 && Math.abs(to.y) < 1.1; e.hidden = !on;
     if (on) e.style.transform = `translate(${((to.x + 1) / 2 * innerWidth).toFixed(1)}px,${((1 - to.y) / 2 * innerHeight).toFixed(1)}px) translate(-50%,-50%)`; }
 }
 const pretty = n => String(Math.round(n * 10) / 10);
 LAND.forEach((a, i) => { const b = LAND[(i + 1) % LAND.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), out = i ? 2.6 : -2.6; tag(pretty(L) + ' ft', (a[0] + b[0]) / 2 - dz / L * out, 1.2, (a[1] + b[1]) / 2 + dx / L * out); });
 [['Nikhil', -9, 14, 55], ['Nikhil\u2019s dwara', -11, 4, 20], ['Golu', -32, 15, 80], ['Pappu', 23, 14, 114], ['Monu', 63, 14, 86], ['Farms', 12, 3, -36], ['Road', -26, 1, -4.6]].forEach(([t, x, y, z]) => tag(t, x, y, z, names));
 tag('Road', 93, 1, 74, names);
-for (const [t, x0, z0, x1, z1] of rooms.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, roomNames);      // shown when the roof is off
+const roomTags = rooms.all.map(h => { const g = new T.Group(); roomNames.add(g); for (const [t, x0, z0, x1, z1] of h.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, g); return g; }); roomTags[1].visible = false;      // shown when the roof is off
 
 
 const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
@@ -440,11 +440,11 @@ const solids = [];
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
   for (const [x, z, h] of trunks) { const r = .25 + h * .022, y = z < -14 || x > 101 ? WATER : 0; add(x - r, y, z - r, x + r, h, z + r, () => trees.visible); } }
-for (const s of rooms.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && roof.visible : () => mine.visible });
+for (const h of rooms.all) for (const s of h.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && h.on() && roof.visible : () => mine.visible && h.on() });
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[12, FL + EYE, 45.6], [15.5, 6.2, 72]], garden: [[5.6, EYE, 36], [2.6, 5, 62]], bedroom: [[11.6, FL + EYE, 86.2], [-6, 5.4, 94.5]], around: [[13.5, EYE, 4], [13, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[12, FL + EYE, 58.9], [15.5, 6.2, 80]], garden: [[5.6, EYE, 45], [2.6, 5, 70]], bedroom: [[11.6, FL + EYE, 86.2], [-6, 5.4, 94.5]], around: [[13.5, EYE, 4], [13, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
 const STAND = ['road', 'inside', 'garden', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 pending++; const man = makePerson({ T, scene, shadow: !touch, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
@@ -454,7 +454,8 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
-const START = { road: [8.9, -2.1, .17], inside: [13, 53.2, .06], garden: [5.3, 45, -.07], bedroom: [5.2, 89.6, -1.25], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
+const BACK = { view: [[-5, EYE, 106.5], [-9.5, 5, 80]], start: [-8, 103, 3.05] };      // the garden view when the left lane is closed
+const START = { road: [8.9, -2.1, .17], inside: [13, 65.5, .06], garden: [5.3, 53, -.07], bedroom: [5.2, 89.6, -1.25], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };
@@ -468,13 +469,13 @@ const stand = () => {                     // eyes at head height, moving a littl
 };
 /* walking: 74 degrees from left to right on every wide screen, the same as a 24 mm photo of a room, so rooms look neither stretched nor cramped */
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
-const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+const pose = k => { const [p, t] = k === 'garden' && rooms.wide ? BACK.view : VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k]; if (third) { me.place(s[0], s[1]); yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = k === 'garden' && rooms.wide ? BACK.start : START[k]; if (third) { me.place(s[0], s[1]); yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -485,8 +486,10 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
+/* left lane open or closed: swaps the two widths of the house; whoever stands there is put on the new floor, never into a wall */
+const closeLane = wide => { rooms.pick(wide); roomTags.forEach((g, i) => { g.visible = i === +wide; }); if (!look || me.x < -.9 || me.x > 9 || me.z < 46 || me.z > 85 || me.feet > 9) return; if (wide && me.x < 2.2 && me.z < 85) me.x = 2.4; if (!wide && me.x > 5.4 && me.x < 8.8) me.x = 9; if (!wide && me.x < 2 && me.z > 47) me.x = 2.4; me.place(me.x, me.z); stand(); };
 const LAYERS = { sizes, names, trees, shed, mine, roof };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'lane') closeLane(!i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = $('#lane').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -530,19 +533,19 @@ function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } 
 const N = dir(0), to = new T.Vector3();
 const walls = solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
-const leaves = rooms.doors.filter(d => !d.leaf.some(p => p[0] === 'glass')).map(d => { const e = d.at + d.turn * d.L, a = Math.min(d.at, e), b = Math.max(d.at, e), m = d.mid; return { x0: d.alongX ? a : m - .1, x1: d.alongX ? b : m + .1, z0: d.alongX ? m - .1 : a, z1: d.alongX ? m + .1 : b, y0: d.y, y1: d.y + 9, on: () => mine.visible && d.now < .3 && (!d.roof || roof.visible) }; });      // closed doors hide labels too
+const leaves = rooms.all.flatMap(h => h.doors.filter(d => !d.leaf.some(p => p[0] === 'glass')).map(d => { const e = d.at + d.turn * d.L, a = Math.min(d.at, e), b = Math.max(d.at, e), m = d.mid; return { x0: d.alongX ? a : m - .1, x1: d.alongX ? b : m + .1, z0: d.alongX ? m - .1 : a, z1: d.alongX ? m + .1 : b, y0: d.y, y1: d.y + 9, on: () => mine.visible && h.on() && d.now < .3 && (!d.roof || roof.visible) }; }));      // closed doors hide labels too
 function hideBlocked() {                 // at eye level, hide labels that are behind a wall
   const low = look || cam.position.y < 12;
   for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !(walls.some(b => !b.pane && b.on() && crosses(b, cam.position, to)) || leaves.some(b => b.on() && crosses(b, cam.position, to))); }
 }
 /* doors swing open when you come near and close behind you */
-function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
+function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 7 && x < 32 && z > 44.3 && z < 84.1) || (x > -7.5 && x < 38.6 && z >= 84.1 && z < 99.5) || (x > -7.5 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 && x < 32 && z > 34.4 && z <= 44.3); return inn ? INDOOR : x > 6.5 && x < 17.4 && z > 34 && z <= 44.3 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
-  const inn = shot(14.6, 6.2, 62), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
+  const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }

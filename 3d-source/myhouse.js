@@ -2,7 +2,7 @@
    Feet; road at z = 0, x = 0 is Nikhil's side, x = 39 is Monu's side. Everything goes in one group, so the "My house" tick shows or hides all of it. */
 import { weather } from './homes.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp';
 
-const T0 = .75, TALL = 15, LOW = 8;          // wall thickness; height beside the neighbours' houses; height where only open land lies next door
+const T0 = .75, TALL = 15, LOW = 6.78;          // wall thickness; height beside the neighbours' houses; the wall beside Monu, 7 ft with its top
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
 const BED = 2;                               // width of the bamboo strip
 
@@ -22,8 +22,8 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
   brick.bumpMap = brick.map; brick.bumpScale = 3; brick.map.anisotropy = 8;
   const wall = (x0, z0, x1, z1, h, m) => { box(x0, z0, x1, z1, h, m, m, 0, parent); box(x0, z0, x1, z1, .22, cap, cap, h, parent); };
   wall(0, GHUR + 1.3, T0, 77, TALL, brick);                                                   // Nikhil's side
-  wall(39 - T0, GHUR + 1.3, 39, 73, LOW, brick); wall(39 - T0, 73, 39, 100, TALL, brick);                                     // Monu's side
-  for (const x of [0, 37.7]) { const h = (x ? LOW : TALL) + .7; box(x, GHUR, x + 1.3, GHUR + 1.3, h, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, h, parent); }   // the wall ends in a pillar where the ghur gadda begins
+  wall(39 - T0, GHUR + 1.3, 39, 83.75, LOW, brick);                                     // Monu's side
+  for (const x of [0, 37.7]) { const h = x ? LOW - .03 : TALL + .7; box(x, GHUR, x + 1.3, GHUR + 1.3, h, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, h, parent); }   // the wall ends in a pillar where the ghur gadda begins
   wall(-18.5, 77, T0, 77 + T0, TALL, white); wall(-18.5, 77 + T0, -18.5 + T0, 109.5, TALL, white);                      // behind Nikhil, along Golu
   wall(-18.5 + T0, 109.5 - T0, 13, 109.5, TALL, white); wall(13 - T0, 100 - T0, 13, 109.5 - T0, TALL, white); wall(13, 100 - T0, 39 - T0, 100, TALL, white);   // back, step, Pappu
 
@@ -45,13 +45,13 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
       for (let i = 0; i < n; i++) { const a = w0 + cuts[i] * W + (i ? gap / 2 : R(0, edge)), b = w0 + cuts[i + 1] * W - (i < n - 1 ? gap / 2 : R(0, edge)), j = () => R(-.035, .035), q = [[a + j(), p + j()], [b + j(), p + j()], [b + j(), p + d - gap * k * .2 + j()], [a + j(), p + d - gap * k * .2 + j()]];
         slabs.push({ q: Z ? q : q.map(([u, v]) => [v, u]).reverse(), h: R(.145, .185), v: R(.8, 1.12), warm: R(-.03, .05) }); if (i) (Z ? grow(a - gap, p, a, p + d, 34, .13) : grow(p, a - gap, p + d, a, 34, .13)); }
       Z ? grow(w0, p + d - .02, w1, p + d + gap * k, 34, .13) : grow(p + d - .02, w0, p + d + gap * k, w1, 34, .13); p += d + gap * k; } };
-  const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, a + 10.65, 23], ENT = [a + .15, 23.2, 17.2, GHUR - .02];
+  const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, a + 10.65, 23], F = 47.25, ENT = [6.9, 23.2, 16.6, F - 3.95];      // F = front of the house
   pave(...CAR); pave(...ENT);                                                                       // car space, then the walk to the front steps
-  pave(ENT[2] + .1, GHUR - 2.9, L + 1.9, GHUR - .02, { along: 'x', piece: [1.4, 2.4], deep: [1.6, 3.4] });      // across the front to the lane beside Monu
-  lawn(CAR[2] + .15, .4 + BED + .05, L - .1, ENT[1] - .05); lawn(ENT[2] + .15, ENT[1] - .05, L - .1, GHUR - 2.95);          // front garden, on the whole ghur gadda
+  pave(3.5, F - 3.8, 35.9, F - .97, { along: 'x', piece: [1.4, 2.4], deep: [1.6, 3.4] });      // across the front to the lane beside Monu
+  lawn(CAR[2] + .1, .4 + BED + .05, L - .1, 23.2); lawn(ENT[2] + .05, 23.1, L - .1, GHUR); lawn(a, 23.05, ENT[0] - .05, GHUR); lawn(T0, GHUR, ENT[0] - .05, F - 3.8); lawn(ENT[2] + .05, GHUR, 38.23, F - 3.8); lawn(T0, F - 1, 7.78, F);           // front garden, on the whole ghur gadda
   /* both sides of the house: the same old stone slabs as in front, laid in grass. No plants in the lanes; the tall plants stand only in the back garden */
-  pave(3.5, 33.05, 6.72, 83.7); pave(-5.5, 80.6, 3.45, 83.7, { along: 'x' }); pave(-5.5, 83.78, -2.03, 99.7); pave(32.28, 33.05, 35.9, 83.7);
-  lawn(T0, 33.05, 3.52, 80.62); lawn(-14.75, 79.75, T0, 80.62); lawn(-14.75, 80.6, -5.48, 108.72); lawn(-5.5, 99.68, 1.48, 108.72); lawn(35.88, 33.05, 38.23, 99.2);
+  pave(3.5, F - .93, 6.72, 83.7); pave(-5.5, 80.6, 3.45, 83.7, { along: 'x' }); pave(-5.5, 83.78, -2.03, 99.7); pave(32.28, F - .93, 35.9, 83.7);
+  lawn(T0, F - 3.85, 3.52, 80.62); lawn(-14.75, 79.75, T0, 80.62); lawn(-14.75, 80.6, -5.48, 108.72); lawn(-5.5, 99.68, 1.48, 108.72); lawn(35.88, F - 3.85, 38.23, 83.7);
 
   /* ---------- decorative bamboo, after the user's photo: separate stems with bare feet, and loose crowns that hang from about waist height ---------- */
   const TOP = 8.5;                                         // height of the hedge in feet
@@ -86,7 +86,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
     const shoot = new T.CylinderGeometry(.55, 1, 1, 5, 5, true); { const p = shoot.attributes.position; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 3.2 * Math.sin(t * 4)); } shoot.computeVertexNormals(); }
     const dark = plain('#26301c', { roughness: 1 }), H0 = 10.4;
     /* face: which way the open side looks, 'x' = along Golu's wall, 'z' = along the wall behind Nikhil */
-    for (const [x0, z0, x1, z1, face, b0, b1] of [[-17.75, 77.75, T0, 79.75, 'z', -17.75, T0], [-17.75, 79.75, -14.75, 108.7, 'x', 77.75, 108.75]]) { const X = face === 'x', s0 = X ? z0 : x0, s1 = X ? z1 : x1, w0 = X ? x0 : z0, W = X ? x1 - x0 : z1 - z0; flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
+    for (const [x0, z0, x1, z1, face, b0, b1] of [[-17.75, 77.75, -1.3, 79.75, 'z', -17.75, -.2], [-17.75, 79.75, -14.75, 108.7, 'x', 77.75, 108.75]]) { const X = face === 'x', s0 = X ? z0 : x0, s1 = X ? z1 : x1, w0 = X ? x0 : z0, W = X ? x1 - x0 : z1 - z0; flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
       for (let from = s0; from < s1 - .1; from += 15) { const to = Math.min(s1, from + 15), stems = [], leaves = [];
         for (let t = from + R(.1, .3); t < to; t += R(.28, .62)) { const w = R(.35, W - .3), h = H0 * R(.82, 1.04), foot = R(3.1, 4.7); stems.push([t, w, h * .93, R(.035, .065)]); if (R(0, 1) < .3) stems.push([t + R(-.15, .15), Math.min(W - .2, w + .2), h * R(.5, .8), R(.02, .035)]);
           for (let i = 0, n = Math.round(24 * LITE); i < n; i++) { const u = Math.pow(R(0, 1), .8), y = foot + (h - foot) * u, a = R(0, 6.283), q = R(.15, 1) * (.55 + .5 * Math.sin(Math.PI * Math.min(1, .15 + u * .8))), out = w + q * Math.sin(a) + .28; leaves.push([t + q * Math.cos(a), Math.max(.12, Math.min(W + .75, out)), y, a, u, R(0, 1)]); }
@@ -105,11 +105,11 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
   { const S = 7, P = [], N = [], I = []; for (let i = 0; i <= S; i++) for (const k of [-1, 0, 1]) { const t = i / S, w = .5 * Math.pow(Math.sin(Math.PI * Math.min(1, t * .93 + .07)), .7) * (1 - .25 * t); P.push(k * w, .1 * Math.abs(k) - .32 * t * t + (i % 2 ? .02 : 0), t - .16 * Math.abs(k) * (1 - t)); N.push(-k * .3, 1, .25 * t); if (i < S && k < 1) { const a = i * 3 + k + 1; I.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } }
     const big = new T.BufferGeometry(); big.setAttribute('position', new T.Float32BufferAttribute(P, 3)); big.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); big.setIndex(I);
     const leaves = [], stems = [], bush = (x, z, h, n) => { for (let i = 0; i < n; i++) { const a = R(0, 6.283), u = R(.45, 1), r = R(.1, .55); leaves.push([x + r * Math.cos(a), h * u, z + r * Math.sin(a) * .7, a, R(.55, 1.05) * (h / 2.2), u]); stems.push([x, z, x + r * Math.cos(a), h * u, z + r * Math.sin(a) * .7]); } };
-    for (let x = 17.7; x < 31.9; x += R(.75, 1.1)) bush(x, 33.5, x > 20 && x < 29.2 ? R(1.3, 1.9) : R(1.7, 2.7), 9);
-    flat(16.3, 33.05, 32.25, 34, .13, mulch); box(16.3, 32.98, 32.25, 33.08, .3, kerb, kerb, 0, parent);
+    for (let x = 17.7; x < 31.9; x += R(.75, 1.1)) bush(x, F - .5, x > 20 && x < 29.2 ? R(1.3, 1.9) : R(1.7, 2.7), 9);
+    flat(16.3, F - .95, 32.25, F, .13, mulch); box(16.3, F - 1.02, 32.25, F - .92, .3, kerb, kerb, 0, parent);
     many(big, leafMat, leaves.length, i => { const [x, y, z, t, s, u] = leaves[i]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
     many(new T.CylinderGeometry(.018, .028, 1, 5), new T.MeshStandardMaterial({ roughness: .8 }), stems.length, i => { const [x, z, X, y, Z] = stems[i], h = Math.hypot(X - x, y, Z - z); o.position.set((x + X) / 2, y / 2, (z + Z) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(X - x, y, Z - z).normalize()); o.scale.set(1, h, 1); c.setHSL(.24, .4, .25); });
-    const clay = plain('#a6593a'), pots = [[8.12, 33.33, .5, .3, .7, 'fern'], [15.88, 33.33, .5, .3, .7, 'fern'], [7.32, 43.4, 1.5, .38, .85, 'snake'], [16.68, 43.4, 1.5, .38, .85, 'snake'], [16.7, 39.2, 1.5, .34, .7, 'fern']], fern = [], blade = [];
+    const clay = plain('#a6593a'), pots = [[8.12, 46.58, .5, .3, .7, 'fern'], [15.88, 46.58, .5, .3, .7, 'fern'], [8.4, 56.7, 1.5, .38, .85, 'snake'], [16.68, 56.7, 1.5, .38, .85, 'snake'], [16.7, 52.45, 1.5, .34, .7, 'fern']], fern = [], blade = [];
     for (const [x, z, y, r, h, k] of pots) { const m = new T.Mesh(new T.LatheGeometry([[0, .02], [r * .68, 0], [r * .92, h * .8], [r * 1.06, h * .8], [r * 1.06, h], [r * .9, h], [r * .86, h * .86], [0, h * .86]].map(p => new T.Vector2(...p)), 18), clay); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m);
       if (k === 'fern') for (let i = 0; i < 34; i++) { const t = R(0, 6.283); fern.push([x + r * .5 * Math.cos(t), y + h * .95 + R(0, .3), z + r * .5 * Math.sin(t), t, r * 2.3]); } else for (let i = 0; i < 13; i++) { const t = R(0, 6.283), q = R(0, r * .6); blade.push([x + q * Math.cos(t), y + h * .85, z + q * Math.sin(t), t, R(1.1, 2.1)]); } }
     many(sprays[0], leafMat, fern.length, i => { const [x, y, z, t, s] = fern[i]; o.position.set(x, y, z); o.rotation.set(R(-.7, .1), Math.PI / 2 - t + R(-.3, .3), 0); o.scale.setScalar(s * R(.8, 1.2)); c.setHSL(R(.25, .29), R(.45, .6), R(.18, .3)); });
