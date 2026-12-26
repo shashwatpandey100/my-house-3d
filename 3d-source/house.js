@@ -12,7 +12,7 @@ export const ROOMS = [
   ['STAIRS', 26, 42.75, 33, 56.75, 'stone'], ['PUJA', 26, 57.25, 33, 63.75, 'marble'], ['KITCHEN', 23.75, 64.25, 33, 75.5, 'dark'],
   ['AANGAN', ...PIT, 'pit'], ['WASHROOM', 23.75, 76.25, 33, 82.25, 'wash'],
   ['BEDROOM 1', .75, 83, 16.625, 99.25, 'oxide'], ['BEDROOM 2', 17.125, 83, 33, 99.25, 'oxide'],
-  ['WARDROBE', .75, 99.25, 9, 101.5, 'teak'], ['WASHROOM', .75, 102, 9, 108.75, 'wash'], ['DRESSING', 9.5, 99.25, 12.25, 108.75, 'oxide'],
+  ['WARDROBE', .75, 99.25, 9, 101.5, 'teak'], ['WASHROOM', .75, 102, 12.25, 108.75, 'wash'],
 ];
 /* walls: x0, z0, x1, z1 and the openings along them: [from, to, height above floor from, to, kind, options] */
 const W = FL + .001;
@@ -25,13 +25,13 @@ export const WALLS = [
   [23.25, 63.75, 33, 64.25, []],
   [23.25, 64.25, 23.75, 82.25, [[64.875, 67.875, 0, 7.5, 'arch'], [68.75, 72.75, 3.5, 7.5, 'win', { n: 2 }]]],
   [23.75, 75.5, 33, 76.25, []],
-  [0, 82.25, 33.75, 83, [[1.5, 4.5, 2.5, 8, 'win', { n: 2 }], [6.25, 8, 2.5, 8, 'win', { n: 1 }], [8.5, 11.5, 0, 7.5, 'door', { hinge: 0, into: 1 }], [17.75, 20.75, 0, 7.5, 'door', { hinge: 1, into: 1 }], [21.25, 23, 2.5, 8, 'win', { n: 1 }], [24.5, 27, 0, 7.5, 'door', { hinge: 0, into: -1 }]]],
+  [0, 82.25, 33.75, 83, [[1.5, 4.5, 2.5, 8, 'win', { n: 2 }], [6.25, 8, 2.5, 8, 'win', { n: 1 }], [8.5, 11.5, 0, 7.5, 'door', { hinge: 0, into: 1 }], [17.75, 20.75, 0, 7.5, 'door', { hinge: 1, into: 1 }], [21.25, 23, 2.5, 8, 'win', { n: 1 }], [24.5, 27, 0, 6.75, 'door', { hinge: 0, into: -1 }]]],
   [0, 83, .75, 108.75, [[85, 91, 1.75, 8, 'win', { n: 4 }], [93, 96.5, 0, 8, 'door', { hinge: 1, into: 1, glass: 1 }], [104, 107, 5, 8, 'win', { n: 2, milk: 1 }]]],
   [16.625, 83, 17.125, 99.25, []],
   [33, 83, 33.75, 99.25, [[86, 95, 1.75, 8, 'win', { n: 6 }]]],
-  [.75, 99.25, 12.25, 99.75, [[.75, 9, 0, 8.5, 'wardrobe'], [9.625, 12.125, 0, 7.5, 'door', { hinge: 1, into: 1 }]]],
-  [.75, 101.5, 9.5, 102, []],
-  [9, 99.75, 9.5, 108.75, [[103, 105.5, 0, 7.5, 'door', { hinge: 0, into: -1 }]]],
+  [.75, 99.25, 12.25, 99.75, [[.75, 9, 0, 8.5, 'wardrobe'], [9.25, 12.25, 0, 8.5, 'open']]],
+  [.75, 101.5, 12.25, 102, [[9.5, 12, 0, 6.75, 'door', { hinge: 1, into: 1 }]]],
+  [9, 99.75, 9.25, 101.5, []],
 ];
 
 /* what light the surfaces throw back, for the light calculation */
@@ -61,7 +61,7 @@ export function buildHouse(T) {
   const floor = (mat, x0, z0, x1, z1, holes = [], o = {}) => panel(mat, 1, [x0, FL - .05, z0], [x1, FL, z1], holes, { sides: 0, ...o });
   floor('stone', 5.25, 34, 33.75, 42); floor('dark', 6, 42.75, 25.5, 63.75); floor('dark', 6, 63.75, 23.25, 82.25, [[9.25, 20, 66.75, 79]]);
   floor('stone', 26, 42.75, 33, 56.75); floor('marble', 26, 57.25, 33, 63.75); floor('dark', 23.75, 64.25, 33, 75.5); floor('wash', 23.75, 76.25, 33, 82.25);
-  floor('oxide', .75, 83, 16.625, 99.25); floor('oxide', 17.125, 83, 33, 99.25); floor('wash', .75, 102, 9, 108.75); floor('oxide', 9.5, 99.75, 12.25, 108.75);
+  floor('oxide', .75, 83, 16.625, 99.25); floor('oxide', 17.125, 83, 33, 99.25); floor('wash', .75, 102, 12.25, 108.75); floor('oxide', 9.25, 99.25, 12.25, 101.5);
   panel('granite', 1, [9.25, FL - .05, 66.75], [20, FL + .02, 79], [pit], {});                                                  // black edge of the courtyard
   for (const [x, z, X, Z] of [[26.5, 57.75, 32.5, 57.95], [26.5, 63.05, 32.5, 63.25], [26.5, 57.95, 26.7, 63.05], [32.3, 57.95, 32.5, 63.05]]) trim('granite', x, FL, z, X, FL + .004, Z);
   /* courtyard, one step down: stone slabs on both sides, pebbles between them */
@@ -76,19 +76,22 @@ export function buildHouse(T) {
     panel('white', a, [x0, B, z0], [x1, wallTop, z1], open.map(([s, e, lo, hi]) => alongX ? [s, e, lo ? FL + lo : B, FL + hi] : [s, e, lo ? FL + lo : B, FL + hi]), {}); 
     for (const [s, e, lo, hi, kind, o = {}] of open) fit(alongX, x0, z0, x1, z1, s, e, FL + lo, FL + hi, kind, o); }
   /* smooth lining on our own boundary walls where they close the rooms */
-  for (const [a, lo, hi] of [[2, [12.25, B, 99.2], [16.625, CE, 99.25]], [2, [17.125, B, 99.2], [33, CE, 99.25]], [0, [12.2, B, 99.75], [12.25, CE, 108.75]], [2, [.75, B, 108.7], [9, CE, 108.75]], [2, [9.5, B, 108.7], [12.25, CE, 108.75]]]) panel('white', a, lo, hi, [], { free: 1 });
+  for (const [a, lo, hi] of [[2, [12.25, B, 99.2], [16.625, CE, 99.25]], [2, [17.125, B, 99.2], [33, CE, 99.25]], [0, [12.2, B, 99.2], [12.25, CE, 108.75]], [2, [.75, B, 108.7], [12.2, CE, 108.75]]]) panel('white', a, lo, hi, [], { free: 1 });
   block('white', .75, FL + 8.5, 99.75, 9, CE, 101.5, { free: 1 });                                                               // closed space above the wardrobe
+  block('white', 9.25, FL + 8.5, 99.75, 12.2, CE, 101.5, { free: 1 }); trim('teak', 9.25, FL, 99.25, 9.32, FL + .36, 101.5); trim('teak', 12.13, FL, 99.18, 12.26, FL + .36, 101.5);      // the washroom door stands back beside the wardrobe
 
   function fit(alongX, x0, z0, x1, z1, s, e, lo, hi, kind, o) {
     const t0 = alongX ? z0 : x0, t1 = alongX ? z1 : x1, mid = (t0 + t1) / 2;
     const put = (fn, mat, a, b, y0, y1, c, d, q) => alongX ? fn(mat, a, y0, c, b, y1, d, q) : fn(mat, c, y0, a, d, y1, b, q);      // a..b along the wall, c..d through it
     const F = o.white ? 'frame' : 'teak', w = o.white ? .22 : .28;
+    if (kind === 'open') return;
     if (kind === 'wardrobe') { const n = 6, d = (e - s) / n; put(trim, 'teak', s, e, lo, lo + .3, t0 + .1, t0 + .2);
       for (let i = 0; i < n; i++) { put(trim, 'teak', s + i * d + .02, s + i * d + d - .02, lo + .3, lo + 6.6, t0 + .01, t0 + .1, { upright: 1, tint: i }); put(trim, 'teak', s + i * d + .02, s + i * d + d - .02, lo + 6.64, hi - .02, t0 + .01, t0 + .1, { upright: 1, tint: i + 7 });
         const h = i % 2 ? s + i * d + .12 : s + i * d + d - .16; put(trim, 'brass', h, h + .05, lo + 2.9, lo + 4.1, t0 - .06, t0 - .01); }
       put(block, 'teak', s, e, lo, hi, t0 + .12, t1 + 1.75, { free: 1, detail: 1 }); solids.push({ x0: s, y0: lo, z0: t0, x1: e, y1: hi, z1: t1 + 1.7, roof: 0 }); return; }
     const proud = .07, fr = (a, b, y0, y1, q) => put(trim, F, a, b, y0, y1, t0 - proud, t1 + proud, q);
-    if (kind === 'win') { const f = w; fr(s, s + f, lo, hi, { upright: 1 }); fr(e - f, e, lo, hi, { upright: 1 }); fr(s + f, e - f, hi - f, hi); put(trim, F, s - .12, e + .12, lo - .14, lo + .1, t0 - .2, t1 + .2);
+    if (kind === 'win') { const f = w; solids.push(alongX ? { x0: s, y0: lo, z0: t0, x1: e, y1: hi, z1: t1, roof: 0, pane: 1 } : { x0: t0, y0: lo, z0: s, x1: t1, y1: hi, z1: e, roof: 0, pane: 1 });      // nobody walks or looks round a corner through glass
+      fr(s, s + f, lo, hi, { upright: 1 }); fr(e - f, e, lo, hi, { upright: 1 }); fr(s + f, e - f, hi - f, hi); put(trim, F, s - .12, e + .12, lo - .14, lo + .1, t0 - .2, t1 + .2);
       const n = o.n, W0 = s + f, d = (e - s - 2 * f) / n; for (let i = 1; i < n; i++) put(trim, F, W0 + i * d - .09, W0 + i * d + .09, lo + .1, hi - f, mid - .13, mid + .13, { upright: 1 });
       for (let i = 0; i < n; i++) { const a = W0 + i * d + (i ? .09 : 0), b = W0 + i * d + d - (i < n - 1 ? .09 : 0), g = .13;           // sash and glass of each pane
         put(trim, F, a, a + g, lo + .1, hi - f, mid - .07, mid + .07, { upright: 1 }); put(trim, F, b - g, b, lo + .1, hi - f, mid - .07, mid + .07, { upright: 1 }); put(trim, F, a + g, b - g, lo + .1, lo + .1 + g, mid - .07, mid + .07); put(trim, F, a + g, b - g, hi - f - g, hi - f, mid - .07, mid + .07);
@@ -191,7 +194,7 @@ export function buildHouse(T) {
       loose.push({ mat: 'tile', roof: 1, hip: S }); } }
 
   /* ceiling lights, small and flat */
-  const lamps = []; for (const [x0, z0, x1, z1, nx, nz] of [[6, 42.75, 25.5, 58.4, 3, 3], [6, 59.1, 23, 63.5, 3, 1], [.75, 83, 16.6, 99.2, 2, 2], [17.1, 83, 33, 99.2, 2, 2], [23.75, 64.25, 33, 73.5, 2, 2], [26, 57.25, 33, 63.75, 1, 1], [23.75, 76.25, 33, 82.25, 2, 1], [.75, 102, 9, 108.7, 1, 1], [5.25, 35, 33.75, 42, 0, 0]]) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) lamps.push([x0 + (x1 - x0) * (i + .5) / nx, CE - .01, z0 + (z1 - z0) * (j + .5) / nz]);
+  const lamps = []; for (const [x0, z0, x1, z1, nx, nz] of [[6, 42.75, 25.5, 58.4, 3, 3], [6, 59.1, 23, 63.5, 3, 1], [.75, 83, 16.6, 99.2, 2, 2], [17.1, 83, 33, 99.2, 2, 2], [23.75, 64.25, 33, 73.5, 2, 2], [26, 57.25, 33, 63.75, 1, 1], [23.75, 76.25, 33, 82.25, 2, 1], [.75, 102, 12.25, 108.7, 2, 1], [5.25, 35, 33.75, 42, 0, 0]]) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) lamps.push([x0 + (x1 - x0) * (i + .5) / nx, CE - .01, z0 + (z1 - z0) * (j + .5) / nz]);
   for (const x of [28, 31]) for (const z of [44.5, 49.5, 54]) lamps.push([x, 22.99, z]); lamps.push([28, RT - .51, 44.6], [31.4, RT - .51, 44.6]);
 
   /* things around the house that block or throw light, only for the light calculation */

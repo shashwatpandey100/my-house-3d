@@ -528,11 +528,11 @@ ctl.addEventListener('change', () => draw());
 let queued = false, stale = true;       // stale = shadows must be worked out again
 function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 const N = dir(0), to = new T.Vector3();
-const walls = solids.filter(s => Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
+const walls = solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
 function hideBlocked() {                 // at eye level, hide labels that are behind a wall
   const low = look || cam.position.y < 12;
-  for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !walls.some(b => b.on() && crosses(b, cam.position, to)); }
+  for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !walls.some(b => !b.pane && b.on() && crosses(b, cam.position, to)); }
 }
 /* doors swing open when you come near and close behind you */
 function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
