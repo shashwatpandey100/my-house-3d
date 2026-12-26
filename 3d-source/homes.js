@@ -2,7 +2,7 @@
 import pappuURL from './tex/pappu.webp'; import redURL from './tex/redbrick.webp';
 
 /* Weather on a wall, worked out per pixel from its place in the world: damp and mud at the foot, black mould running down from the top, stains, bare patches */
-const weather = (m, { base = 0, foot = 1.6, grime = .5, top = 11.5, mould = .3, peel = 0, moss = 0 }) => {
+export const weather = (m, { base = 0, foot = 1.6, grime = .5, top = 11.5, mould = .3, peel = 0, moss = 0 }) => {
   const n = v => v.toFixed(3);
   m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     { bool lying = abs(inverseTransformDirection(normalize(vNormal), viewMatrix).y) > .6; float y = vFogY; vec2 s = lying ? vFogXZ : vec2(vFogXZ.x + vFogXZ.y, y); float u = s.x;
@@ -140,7 +140,7 @@ export function buildHomes(ctx, H) {
   house(13.4, 100.4, 33, 126, HOUSE_H, M.red, world, M.coping);
   { const m = photo(pappuURL, 1, 1); m.color.setRGB(1.9, 1.85, 1.82); m.bumpMap = m.map; m.bumpScale = 3; sheet(23.2, 6.28, 100.34, 19.6, 10.86, m); }
   for (let x = 13.55, i = 0; x < 33; x += .36, i++) { B.brick(x, .6, 100.24, .3, .56, .5, R(-.05, .05), brickTone()); B.brick(x, .17, 100.16, .32, .34, .62, R(-.05, .05), ['#75574d', '#694e46', '#80665a'][i % 3]); }
-  for (let x = 20.5; x < 33.4; x += .39) for (const z of [99.45, 98.68]) B.brick(x + R(-.02, .02), .08, z, .36, .3, .74, R(-.05, .05), ['#8f7463', '#a08573', '#7f6a5c', '#94604d'][Math.floor(R(0, 4))], R(-.03, .03));
+  for (let x = 20.5; x < 33.4; x += .39) for (const z of [99.45, 98.68]) H.K(ctx.old).brick(x + R(-.02, .02), .08, z, .36, .3, .74, R(-.05, .05), ['#8f7463', '#a08573', '#7f6a5c', '#94604d'][Math.floor(R(0, 4))], R(-.03, .03));
   flag(21.8, HOUSE_H + .7, 101, 2.6, '#c8322c');
   house(-18.9, 110, 13, 137, HOUSE_H - .5, M.red, world, M.coping);
 

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeWalker, EYE } from './walk.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse } from './myhouse.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
@@ -175,7 +175,8 @@ seed = 770346755;                      // keeps the shed, poles and trees exactl
 
 /* ---------- building blocks ---------- */
 const group = n => { const g = new T.Group(); g.name = n; scene.add(g); return g; };
-const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed');
+const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), grey = group('grey');      // mine = my house; grey = the old cement wall and other things my house replaces
+grey.visible = false;
 monuLater.visible = false;
 
 let into = world;                      // where new blocks go unless told otherwise
@@ -289,11 +290,11 @@ flat(LAND, M.myLand, .03);
 
 /* ---------- our grey cement wall on Monu's side ---------- */
 { const z0 = 38, n = 8, step = (100 - z0) / n;
-  for (let i = 0; i <= n; i++) box(38.45, z0 + i * step - .25, 39, z0 + i * step + .25, WALL_H, M.concrete);
+  for (let i = 0; i <= n; i++) box(38.45, z0 + i * step - .25, 39, z0 + i * step + .25, WALL_H, M.concrete, M.concrete, 0, grey);
   for (let i = 0; i < n; i++) {
-    const a = z0 + i * step + .25, w = step - .5; box(38.62, a, 38.84, a + w, 6.05, M.precast, M.concrete);
+    const a = z0 + i * step + .25, w = step - .5; box(38.62, a, 38.84, a + w, 6.05, M.precast, M.concrete, 0, grey);
     const s = new T.Shape(); s.moveTo(0, 0); for (let k = 0; k <= 30; k++) s.lineTo(w * k / 30, .52 + .24 * Math.cos(k / 30 * Math.PI * 6)); s.lineTo(w, 0);
-    const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false }), M.concrete); m.rotation.y = -Math.PI / 2; m.position.set(38.84, 6.05, a); m.castShadow = true; world.add(m);
+    const m = new T.Mesh(new T.ExtrudeGeometry(s, { depth: .22, bevelEnabled: false }), M.concrete); m.rotation.y = -Math.PI / 2; m.position.set(38.84, 6.05, a); m.castShadow = true; grey.add(m);
   } }
 
 /* ---------- Monu: plot under construction (his old shed is further down) ---------- */
@@ -304,7 +305,7 @@ for (const x of [41.6, 56, 70.5, 85]) for (const z of [75.2, 85.5, 95.8]) {
 }
 /* ---------- neighbours' houses (homes.js) ---------- */
 const own = (n, fn) => { const keep = seed; seed = n; fn(); seed = keep; };      // own random numbers, so nothing else in the scene moves
-own(911, () => { const ctx = { T, M, box, house, photo, paint, plain, R, world, trees, HOUSE_H }, H = homeKit(ctx);
+own(911, () => { const ctx = { T, M, box, house, photo, paint, plain, R, world, trees, HOUSE_H, old: grey }, H = homeKit(ctx);
   house(39.05, 73, 87.5, 98, HOUSE_H, M.plaster, monuLater, M.yellow); H.entrance(39.05, 87.5, 73, HOUSE_H, { porch: 17, wins: [.16, .84], ww: 5.5, wh: 4.8, parent: monuLater });
   buildHomes(ctx, H); });
 
@@ -336,6 +337,7 @@ let leaf; const trunks = [];
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
 
 own(733, () => buildGarden({ T, R, trees, leaf }));
+own(5151, () => buildMyHouse({ T, R, box, paint, plain, parent: mine }));
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
@@ -431,7 +433,7 @@ $('#total').textContent = Math.round(area(LAND)).toLocaleString('en-IN'); $('#bu
 /* ---------- walking: everything you can bump into or step on ---------- */
 const solids = [];
 { const b = new T.Box3(), add = (x0, y0, z0, x1, y1, z1, on) => solids.push({ x0, y0, z0, x1, y1, z1, on }); scene.updateMatrixWorld(true);
-  for (const g of [world, monuNow, monuLater]) g.traverse(m => {
+  for (const g of [world, monuNow, monuLater, mine, grey]) g.traverse(m => {
     if (!m.isMesh || m.isInstancedMesh || !['BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'ExtrudeGeometry'].includes(m.geometry.type) || (m.geometry.parameters.radiusTop || 1) < .05) return;   // wires do not stop you
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
@@ -466,8 +468,8 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
-const LAYERS = { sizes, names, trees, shed };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; stale = true; draw(); });
+const LAYERS = { sizes, names, trees, shed, mine };
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#spin').onchange = e => { spin = e.target.checked; last = 0; draw(); };
