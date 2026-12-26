@@ -1,7 +1,8 @@
 /* Walking on the ground: how high the ground is, what stops you, and where you may go. No drawing happens here. Sizes in feet. */
 export const AREA = { x0: -83.5, z0: -62.5, x1: 150.5, z1: 109.5 };   // from walk-area.png: nobody can leave this rectangle
 export const EYE = 5.3;                  // a person of 5 ft 8 in: the eyes are about 4.5 inches below the top of the head
-const STEP = 1.6, BODY = .9, TALL = 6, WALK = 12, RUN = 30, JUMP = 13.5, GRAVITY = 34;
+export const JUMP = 13.5;                // feet per second upwards
+const STEP = 1.6, BODY = .9, TALL = 6, WALK = 12, RUN = 30, GRAVITY = 34;
 
 /* solids: [{ x0, x1, y0, y1, z0, z1, on() }] */
 export function makeWalker(solids, water) {
@@ -34,10 +35,11 @@ export function makeWalker(solids, water) {
   }
   return Object.assign(me, {
     place(x, z) { Object.assign(me, { x, z, feet: 0, up: 0, vx: 0, vz: 0, phase: 0, sway: 0, dip: 0 }); me.feet = floor(); },
+    under: () => floor(),
     push(forward, yaw) { move(Math.sin(yaw) * forward, Math.cos(yaw) * forward); },
     /* one moment of walking; returns true while something is still moving */
-    tick(dt, yaw, { ahead = 0, side = 0, run = false, jump = false }) {
-      const L = Math.hypot(ahead, side), k = L > 1 ? 1 / L : 1, v = (run ? RUN : WALK) * k, ease = 1 - Math.exp(-12 * dt);
+    tick(dt, yaw, { ahead = 0, side = 0, run = false, jump = false, gait = [WALK, RUN] }) {
+      const L = Math.hypot(ahead, side), k = L > 1 ? 1 / L : 1, v = gait[run ? 1 : 0] * k, ease = 1 - Math.exp(-12 * dt);
       me.vx += ((Math.sin(yaw) * ahead - Math.cos(yaw) * side) * v - me.vx) * ease;
       me.vz += ((Math.cos(yaw) * ahead + Math.sin(yaw) * side) * v - me.vz) * ease;
       if (!L && Math.hypot(me.vx, me.vz) < .05) me.vx = me.vz = 0;

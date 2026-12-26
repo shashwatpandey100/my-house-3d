@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeWalker, EYE } from './walk.js';
+import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
 import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { LIFT } from './rooms3d.js'; import { FL } from './house.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
@@ -446,13 +446,23 @@ const me = makeWalker(solids, WATER);
 /* ---------- views ---------- */
 const VIEWS = { corner: [[100, 82, -72], [10, 0, 52]], top: [[10, 185, 52.1], [10, 0, 52]], road: [[7.6, EYE, -9.5], [16.5, 7.6, 42]], inside: [[14.6, FL + EYE, 44.6], [14.6, 6.4, 72]], aangan: [[7.9, FL + EYE, 80.6], [16.5, 5.6, 68]], bedroom: [[2.6, FL + EYE, 85.2], [14.5, 5.6, 97]], around: [[13.5, EYE, 4], [14.6, 6.4, 40]], back: [[-78, 78, 172], [10, 0, 58]], homes: [[-27, 38, -30], [-38, 0, 58]] };
 const STAND = ['road', 'inside', 'aangan', 'bedroom', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
-const held = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
+const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
+pending++; const man = makePerson({ T, scene, shadow: !touch, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
 let fly = null, view = 'corner', look = false, spin = false, yaw = 0, pitch = 0, last = 0;
-const aim = () => { const d = ctl.target.clone().sub(cam.position).normalize(); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); };
 const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(20).add(cam.position); cam.lookAt(ctl.target); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
+let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
+const START = { road: [8.9, -2.1, .17], inside: [14.6, 51.2, 0], aangan: [12.3, 61.3, .1], bedroom: [7.9, 90.5, .79], around: [13.7, 11.5, .03] };      // where he stands in each view: x, z, direction
+const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
+  for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
+  return Math.max(.3, far); };
+const pace = (dt, vx, vz) => man.move(dt, { x: me.x, y: me.feet, z: me.z, under: me.up ? me.under() : me.feet, vx, vz, flying: me.up ? (JUMP - me.up) / (2 * JUMP) : null });
+const follow = () => { back = Math.min(back, room()); const c = Math.cos(pitch); cam.position.set(me.x - Math.sin(yaw) * c * back, me.feet + HEAD - Math.sin(pitch) * back, me.z - Math.cos(yaw) * c * back); face(); man.show(look && back > 1.8); };
+const person = on => { third = on; $('#third').checked = on; awake = performance.now(); if (look) { if (fly) arrive(); if (on) { man.face(yaw); pace(0, 0, 0); back = .5; } else man.show(false); stale = true; stand(); } draw(); };
 const stand = () => {                     // eyes at head height, moving a little up-down and side to side with every step
+  if (third) return follow();
   const k = calm ? 0 : me.sway, side = Math.cos(me.phase) * .13 * k, lift = Math.sin(me.phase * 2) * .16 * k - (calm ? 0 : me.dip);
   cam.position.set(me.x - Math.cos(yaw) * side, me.feet + EYE + lift, me.z + Math.sin(yaw) * side); face(); cam.rotateZ(-Math.cos(me.phase) * .007 * k);
 };
@@ -463,7 +473,10 @@ function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
-  const [p, t] = pose(k); if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) { aim(); me.place(p.x, p.z); stand(); } else ctl.update(); draw(); }
+  let [p, t] = pose(k); awake = performance.now(); man.show(false);
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k]; if (third) { me.place(s[0], s[1]); yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+    stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
+  if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
 }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { go(b.dataset.view); if (look) b.blur(); if (look || innerWidth < 600) menu(false); });
@@ -476,36 +489,39 @@ const LAYERS = { sizes, names, trees, shed, mine, roof };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
+$('#third').onchange = e => person(e.target.checked);
 $('#spin').onchange = e => { spin = e.target.checked; last = 0; draw(); };
 
 /* ---------- on the ground: walk with the keys or the thumb circle, look by dragging or, after a click, by just moving the mouse ---------- */
 const KEYS = { KeyW: 'ahead', ArrowUp: 'ahead', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnL', ArrowRight: 'turnR', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
-const has = k => held.has(k) ? 1 : 0;
-const arrive = () => { if (fly) { fly = null; aim(); me.place(cam.position.x, cam.position.z); cam.fov = lens(); cam.updateProjectionMatrix(); } if (view) free(); };   // the person takes over
+const has = k => held.has(k) || tapped.has(k) ? 1 : 0;                                      // tapped: pressed since the last picture, even if already let go
+const arrive = () => { awake = performance.now(); if (fly) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); stand(); } if (view) free(); };   // the person takes over
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) { held.clear(); return; }
+  if (look && e.code === 'KeyV' && !e.repeat) { person(!third); return; }
   const k = KEYS[e.code]; if (!look || !k || (k === 'jump' && document.activeElement !== document.body)) return;
-  e.preventDefault(); if (!e.repeat) { held.add(k); if (k !== 'run') arrive(); draw(); }
+  e.preventDefault(); if (!e.repeat) { held.add(k); tapped.add(k); if (k !== 'run') arrive(); draw(); }
 });
 addEventListener('keyup', e => held.delete(KEYS[e.code])); addEventListener('blur', () => held.clear());
-const turnBy = (x, y) => { yaw += x; pitch = Math.max(-1.45, Math.min(1.45, pitch + y)); stand(); draw(); };
+const turnBy = (x, y) => { awake = performance.now(); yaw += x; pitch = Math.max(-1.45, Math.min(1.45, pitch + y)); stand(); draw(); };
 { const s = $('#stick'), knob = s.firstElementChild; let id = null;
   const at = e => { const b = s.getBoundingClientRect(), R = b.width / 2, x = (e.clientX - b.left) / R - 1, y = (e.clientY - b.top) / R - 1, L = Math.max(1, Math.hypot(x, y)); push = [x / L, -y / L]; knob.style.transform = `translate(${push[0] * R * .6}px,${-push[1] * R * .6}px)`; draw(); };
   s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); arrive(); at(e); }); s.addEventListener('pointermove', e => { if (e.pointerId === id) at(e); });
   for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, () => { id = null; push = [0, 0]; knob.style.transform = ''; }); }
 const fingers = new Map(); let gap = 0;
 const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+const zoom = k => { reach = Math.max(3, Math.min(16, reach * k)); stand(); draw(); };                // third person: nearer to him or further away
 const stroll = step => { me.push(Math.max(-6, Math.min(6, step)), yaw); stand(); draw(); };
 canvas.addEventListener('pointerdown', e => { if (!look) return; arrive(); fingers.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); if (fingers.size === 2) gap = spread(); });
 canvas.addEventListener('pointermove', e => {
   if (look && document.pointerLockElement === canvas) { const c = v => Math.max(-120, Math.min(120, v)) * .0022; turnBy(-c(e.movementX), -c(e.movementY)); return; }
   const o = fingers.get(e.pointerId); if (!o || !look) return; fingers.set(e.pointerId, [e.clientX, e.clientY]);
-  if (fingers.size === 2) { const g = spread(); stroll((g - gap) * .05); gap = g; return; }
+  if (fingers.size === 2) { const g = spread(); third ? zoom(gap / Math.max(20, g)) : stroll((g - gap) * .05); gap = g; return; }
   const k = cam.fov * Math.PI / 180 / innerHeight * 1.7; turnBy((e.clientX - o[0]) * k, (e.clientY - o[1]) * k);
 });
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => fingers.delete(e.pointerId));
 canvas.addEventListener('pointerup', e => { if (look && tap && e.pointerType === 'mouse' && e.button === 0 && !document.pointerLockElement && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 4) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); });
-canvas.addEventListener('wheel', e => { if (!look) return; e.preventDefault(); arrive(); stroll(-e.deltaY * (e.deltaMode ? 1 : .03) * (e.ctrlKey ? 5 : 1)); }, { passive: false });
+canvas.addEventListener('wheel', e => { if (!look) return; e.preventDefault(); arrive(); if (third) zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 30 : 1))) * .0022 * (e.ctrlKey ? 4 : 1))); else stroll(-e.deltaY * (e.deltaMode ? 1 : .03) * (e.ctrlKey ? 5 : 1)); }, { passive: false });
 ctl.addEventListener('change', () => draw());
 
 /* ---------- draw only when something changes ---------- */
@@ -519,21 +535,24 @@ function hideBlocked() {                 // at eye level, hide labels that are b
   for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !walls.some(b => b.on() && crosses(b, cam.position, to)); }
 }
 /* doors swing open when you come near and close behind you */
-function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(cam.position.x - d.cx, cam.position.z - d.cz) < 5.2 && Math.abs(cam.position.y - EYE - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
+function swing(dt) { let moving = false; for (const d of rooms.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
-let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 5.6 && x < 33.4 && z > 42.4 && z < 82.6) || (x > .4 && x < 33.4 && z >= 82.6 && z < 99.3) || (x > .4 && x < 12.5 && z >= 99.3 && z < 109); return inn ? INDOOR : x > 5 && x < 34 && z > 34 && z <= 42.4 ? 1.2 : 1.02; };
+let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 5.6 && x < 33.4 && z > 42.4 && z < 82.6) || (x > .4 && x < 33.4 && z >= 82.6 && z < 99.3) || (x > .4 && x < 12.5 && z >= 99.3 && z < 109); return inn ? INDOOR : x > 5 && x < 34 && z > 34 && z <= 42.4 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
   const inn = shot(14.6, 6.2, 61), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
-  if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (k === 1) { me.place(fly.p.x, fly.p.z); fly = null; } if (look) { cam.lookAt(ctl.target); aim(); } else ctl.update(); draw(); }
+  if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
   else if (look) {
     const dt = Math.min(.05, (now - last) / 1000), turn = has('turnL') - has('turnR'), far = Math.hypot(...push);
-    const busy = me.tick(dt, yaw, { ahead: has('ahead') - has('back') + push[1], side: has('right') - has('left') + push[0], run: held.has('run') || far > .93, jump: held.has('jump') });
+    const x0 = me.x, z0 = me.z, busy = me.tick(dt, yaw, { gait: third ? GAIT : undefined, ahead: has('ahead') - has('back') + push[1], side: has('right') - has('left') + push[0], run: held.has('run') || far > .93, jump: !!has('jump') }); tapped.clear();
     yaw += turn * dt * 1.9; if (spin && !busy && !turn && !fingers.size) yaw -= dt * .13;
-    if (busy || turn || spin) { stand(); draw(); }
+    if (third) { const m = pace(dt, dt ? (me.x - x0) / dt : 0, dt ? (me.z - z0) / dt : 0), want = room(); if (busy || turn || spin) awake = now; if (back < want) back = want - back < .01 ? want : back + (want - back) * (1 - Math.exp(-5 * dt)); stand();
+      const sun = !roof.visible || !mine.visible || brightness() < 1.4 || (me.x < 23.3 && me.z > 60 && me.z < 82.4); if (!touch && (sun || sunlit) && beats++ % 2 === 0) { stale = true; sunlit = sun; }        // his shadow moves with him, where the sun can reach
+      if (busy || turn || spin || m.busy || back < want || now - awake < 20000) draw(); }             // he keeps breathing for a while, then the picture rests
+    else if (busy || turn || spin) { stand(); draw(); }
   }
   else if (spin) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; ctl.autoRotate = dt > 0; ctl.autoRotateSpeed = 1.25; ctl.update(dt); ctl.autoRotate = false; draw(); }
   if (swing(beat)) { stale = true; draw(); }

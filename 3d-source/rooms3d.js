@@ -46,5 +46,8 @@ export function buildRooms({ T, load, plain, parent, roof, few, leafMat, many, R
     const per = few ? 700 : 1500, L = []; for (const [x, y, z, r, h] of puffs) for (let i = 0; i < per * r; i++) { const u = R(-1, 1), a = R(0, 6.283), q = Math.sqrt(1 - u * u), k = R(.62, 1.06) ** .6; L.push([cx + x + r * q * Math.cos(a) * k, .7 + y + h * u * k, cz + z + r * q * Math.sin(a) * k, a, u, k]); }
     many(leaf, leafMat, L.length, i => { const [x, y, z, a, u, k] = L[i]; o.position.set(x, y, z); o.rotation.set(R(-.9, .5) - u * .5, Math.PI / 2 - a + R(-.7, .7), R(-.5, .5), 'YXZ'); o.scale.setScalar(R(.13, .21)); c.setHSL(R(.24, .29), R(.42, .58), (.085 + .11 * k + .06 * u) * R(.8, 1.15)); }); }
 
-  return { H, doors, M, SHINY, ROOMS };
+  /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
+  const cells = new Map(), key = (x, y, z) => Math.round(x / 2) + ',' + Math.round(y / 3) + ',' + Math.round(z / 2); { let a = 0; for (const s of sets) { const n = s.pos.length / 3; if (/^(dark|oxide|stone|marble|wash|granite|slab)\^?$/.test(s.key)) for (let i = 0; i < n; i++) if (s.nrm[i * 3 + 1] > .9) { const j = (a + i) * 4, l = [0, 1, 2].reduce((t, k) => t + 2 * (light[j + k] / 255) ** 2 / 3, 0), q = key(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]), c = cells.get(q) || [0, 0]; c[0] += l; c[1]++; cells.set(q, c); } a += n; } }
+  const probe = (x, y, z) => { if (!parent.visible || LIFT.value) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
+  return { H, doors, M, SHINY, ROOMS, probe };
 }

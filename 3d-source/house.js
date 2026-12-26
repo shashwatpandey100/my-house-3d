@@ -66,8 +66,8 @@ export function buildHouse(T) {
   for (const [x, z, X, Z] of [[26.5, 57.75, 32.5, 57.95], [26.5, 63.05, 32.5, 63.25], [26.5, 57.95, 26.7, 63.05], [32.3, 57.95, 32.5, 63.05]]) trim('granite', x, FL, z, X, FL + .004, Z);
   /* courtyard, one step down: stone slabs on both sides, pebbles between them */
   const PB = .35; block('pitwall', PIT[0], 0, PIT[1], PIT[2], PB - .1, PIT[3], {});
-  for (const [x0, x1, a] of [[PIT[0] - .06, PIT[0], 0], [PIT[2], PIT[2] + .06, 0]]) panel('pitwall', 0, [x0, PB - .1, PIT[1]], [x1 + (x0 < 12 ? .004 : 0), FL - .05, PIT[3]], [], { thin: 1, free: 1 });
-  for (const [z0, z1] of [[PIT[1] - .06, PIT[1] + .004], [PIT[3] - .004, PIT[3] + .06]]) panel('pitwall', 2, [PIT[0], PB - .1, z0], [PIT[2], FL - .05, z1], [], { thin: 1, free: 1 });
+  for (const [x0, x1] of [[PIT[0] - .06, PIT[0] + .012], [PIT[2] - .012, PIT[2] + .06]]) panel('pitwall', 0, [x0, PB - .1, PIT[1]], [x1, FL - .05, PIT[3]], [], { thin: 1, free: 1 });
+  for (const [z0, z1] of [[PIT[1] - .06, PIT[1] + .012], [PIT[3] - .012, PIT[3] + .06]]) panel('pitwall', 2, [PIT[0], PB - .1, z0], [PIT[2], FL - .05, z1], [], { thin: 1, free: 1 });
   for (const x of [PIT[0] + .1, PIT[2] - 1.85]) for (let i = 0; i < 6; i++) { const d = (PIT[3] - PIT[1] - .1) / 6; trim('slab', x, PB - .1, PIT[1] + .1 + i * d, x + 1.75, PB + .06, PIT[1] + i * d + d, { grain: 0 }); }
 
   /* ----- walls with their doors and windows ----- */
