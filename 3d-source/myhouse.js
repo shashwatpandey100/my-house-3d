@@ -51,7 +51,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
   lawn(CAR[2] + .1, .4 + BED + .05, L - .1, 23.2); lawn(ENT[2] + .05, 23.1, L - .1, GHUR); lawn(a, 23.05, ENT[0] - .05, GHUR); lawn(T0, GHUR, ENT[0] - .05, F - 3.8); lawn(ENT[2] + .05, GHUR, 38.23, F - 3.8); lawn(T0, F - 1, 7.78, F);           // front garden, on the whole ghur gadda
   /* both sides of the house: the same old stone slabs as in front, laid in grass. No plants in the lanes; the tall plants stand only in the back garden */
   pave(3.5, F - .93, 6.72, 83.7); pave(-5.5, 80.6, 3.45, 83.7, { along: 'x' }); pave(-5.5, 83.78, -2.03, 99.7); pave(32.28, F - .93, 35.9, 83.7);
-  lawn(T0, F - 3.85, 3.52, 80.62); lawn(-14.75, 79.75, T0, 80.62); lawn(-14.75, 80.6, -5.48, 108.72); lawn(-5.5, 99.68, 1.48, 108.72); lawn(35.88, F - 3.85, 38.23, 83.7);
+  lawn(T0, F - 3.85, 3.52, 80.62); lawn(-14.75, 79.75, T0, 80.62); lawn(-14.75, 80.6, -5.48, 108.72); lawn(-5.5, 99.68, -2.02, 108.72); lawn(35.88, F - 3.85, 38.23, 83.7);
 
   /* ---------- decorative bamboo, after the user's photo: separate stems with bare feet, and loose crowns that hang from about waist height ---------- */
   const TOP = 8.5;                                         // height of the hedge in feet
