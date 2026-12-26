@@ -426,7 +426,7 @@ const pretty = n => String(Math.round(n * 10) / 10);
 LAND.forEach((a, i) => { const b = LAND[(i + 1) % LAND.length], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), out = i ? 2.6 : -2.6; tag(pretty(L) + ' ft', (a[0] + b[0]) / 2 - dz / L * out, 1.2, (a[1] + b[1]) / 2 + dx / L * out); });
 [['Nikhil', -9, 14, 55], ['Nikhil\u2019s dwara', -11, 4, 20], ['Golu', -32, 15, 80], ['Pappu', 23, 14, 114], ['Monu', 63, 14, 86], ['Farms', 12, 3, -36], ['Road', -26, 1, -4.6]].forEach(([t, x, y, z]) => tag(t, x, y, z, names));
 tag('Road', 93, 1, 74, names);
-const roomTags = rooms.all.map(h => { const g = new T.Group(); roomNames.add(g); for (const [t, x0, z0, x1, z1] of h.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, g); return g; }); roomTags[1].visible = false;      // shown when the roof is off
+for (const [t, x0, z0, x1, z1] of rooms.now.ROOMS) tag(t[0] + t.slice(1).toLowerCase(), (x0 + x1) / 2, 4, (z0 + z1) / 2, roomNames);      // shown when the roof is off
 
 
 const area = p => Math.abs(p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2);
@@ -485,12 +485,12 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
-/* lane beside bedroom 2 open or closed: swaps the two widths of the house. Whoever would end up inside a wall is put on the nearest free spot */
-const closeLane = wide => { rooms.pick(wide); roomTags.forEach((g, i) => { g.visible = i === +wide; }); if (!look || me.x < 6 || me.z < 45 || me.z > 101 || me.feet > 9) return;
-  const free = (x, z) => { me.place(x, z); return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me;
-  search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } stand(); };
+/* with or without the first floor. Whoever would end up inside a wall, or in the air, is put on the nearest free spot */
+const storey = v => { rooms.pick(v); const high = me.feet > 9, h = high ? Math.max(me.feet, 14.1) : 0; if (!look || (!high && me.x < 6) || me.z < 45 || me.z > 110) return;
+  const free = (x, z) => { me.place(x, z); if (high) { me.feet = h; me.feet = me.under(); if (Math.abs(me.feet - h) > 1.5) return false; } return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me; let ok = false;
+  search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (free(x + q * Math.cos(a), z + q * Math.sin(a))) { ok = true; break search; } } if (!ok) me.place(12, 64); stand(); };
 const LAYERS = { sizes, names, trees, shed, mine, roof };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'lane') closeLane(!i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = $('#lane').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'floor1') storey(i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#roof').disabled = $('#floor1').disabled = !mine.visible; LIFT.value = roof.visible ? 0 : 1; roomNames.visible = names.visible && mine.visible && !roof.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -543,7 +543,8 @@ function hideBlocked() {                 // at eye level, hide labels that are b
 function swing(dt) { let moving = false; for (const d of rooms.now.doors) { const near = look && !fly && Math.hypot(me.x - d.cx, me.z - d.cz) < 5.2 && Math.abs(me.feet - d.y) < 3, want = near ? 1.48 : 0; if (d.now === want) continue;
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
-let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5 || y > 13.4) return 1.02; const inn = (x > 7 && x < 32 && z > 44.3 && z < 84.1) || (x > -7.5 && x < 38.6 && z >= 84.1 && z < 99.5) || (x > -7.5 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 && x < 32 && z > 34.4 && z <= 44.3); return inn ? INDOOR : x > 6.5 && x < 17.4 && z > 34 && z <= 44.3 ? 1.2 : 1.02; };
+let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5) return 1.02; const X = rooms.now.X, up = y > 14, R = up ? 32.6 : 32 + X; if (up && !rooms.upper) return 1.02;
+  const inn = (x > 7 && x < R && z > 57.6 && z < 84.1) || (x > -1.6 && x < (up ? 32.6 : 38.6) && z >= 84.1 && z < 99.5) || (x > -1.6 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 + X && x < 32 + X && z > 47.6 && z <= 57.6); return inn ? INDOOR : !up && x > 6.5 && x <= 17.4 + X && z > 47 && z <= 57.6 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
   const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'frame', 'steel'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }

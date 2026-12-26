@@ -1,6 +1,6 @@
 /* Turns the house data into triangles. Used twice with the same result: once on my computer to work out how much daylight reaches
    every corner (bake.mjs), and once in the page, where those stored light values are put on the same corners. */
-import { buildHouse, plan, FL, AXIS, ROW } from './house.js';
+import { buildHouse, plan, FL, RT, AXIS, ROW } from './house.js';
 
 export function houseMeshes(T, few = false, wide = false) {
   const H = buildHouse(T, wide), { X, HR } = plan(wide), sets = new Map(), grids = [], { UV } = H;
@@ -60,9 +60,10 @@ export function houseMeshes(T, few = false, wide = false) {
       for (let i = 0; i < seg; i++) { const c = base + i, d = c + seg + 1; const P0 = k => [0, 1, 2].map(m => S.pos[k * 3 + m]), m = cross(sub(P0(c + 1), P0(c)), sub(P0(d), P0(c))), nn = [0, 1, 2].map(k => S.nrm[c * 3 + k]); m[0] * nn[0] + m[1] * nn[1] + m[2] * nn[2] > 0 ? S.idx.push(c, c + 1, d, c + 1, d + 1, d) : S.idx.push(c, d, c + 1, c + 1, d, d + 1); } } } }
 
   /* brass dots where four floor tiles meet (2 ft tiles, lined up with the main door) */
-  { const S = set('brass'); const disc = (x, y, z, r, seg, n) => { const c = vert(S, [x, y, z], n, [x, z], 1, [x, y + .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + r * Math.cos(a), y, z + r * Math.sin(a)], n, [x, z], 1, [x, y + .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + (i + 1) % seg, c + 1 + i); };
-    for (const [x0, z0, x1, z1] of [[7.5, ROW, HR, 83.75], [22.5 + X, 58, 31.5 + X, 73]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]); }
-  { const S = set('lamp'); for (const [x, y, z] of H.lamps) { const seg = 14, c = vert(S, [x, y, z], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + .2 * Math.cos(a), y, z + .2 * Math.sin(a)], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + i, c + 1 + (i + 1) % seg); } }
+  { const disc = (x, y, z, r, seg, n, S = set('brass')) => { const c = vert(S, [x, y, z], n, [x, z], 1, [x, y + .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + r * Math.cos(a), y, z + r * Math.sin(a)], n, [x, z], 1, [x, y + .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + (i + 1) % seg, c + 1 + i); };
+    for (const [x0, z0, x1, z1] of [[7.5, ROW, HR, 83.75], [22.5 + X, 58, 31.5 + X, 73]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]);
+    if (wide === 2) for (const [x0, z0, x1, z1] of [[7.5, ROW, 22.75, 83.75], [22.75, ROW, 32.25, 62.25], [23.25, 62.75, 32.25, 73]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, RT + .026, z, .1, 10, [0, 1, 0], set('brass^')); }
+  { for (const [x, y, z, r] of H.lamps) { const S = set(r ? 'lamp^' : 'lamp'); const seg = 14, c = vert(S, [x, y, z], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + .2 * Math.cos(a), y, z + .2 * Math.sin(a)], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + i, c + 1 + (i + 1) % seg); } }
 
   /* door leaves: in their own places, because they turn */
   H.doors.forEach((d, i) => { for (const [mat, p0, y0, c0, p1, y1, c1, o] of d.leaf) { const S = set(mat + '@' + i), th = d.side > 0 ? -.08 : .08; const w = (p, y, c) => d.alongX ? [d.at + (d.turn > 0 ? p : -p), d.y + y, d.mid + th + c] : [d.mid + th + c, d.y + y, d.at + (d.turn > 0 ? p : -p)];

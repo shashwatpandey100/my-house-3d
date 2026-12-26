@@ -2,7 +2,7 @@
    Feet; road at z = 0, x = 0 is Nikhil's side, x = 39 is Monu's side. Everything goes in one group, so the "My house" tick shows or hides all of it. */
 import { weather } from './homes.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp';
 
-const T0 = .75, TALL = 15, LOW = 6.78;          // wall thickness; height beside the neighbours' houses; the wall beside Monu, 7 ft with its top
+const T0 = .75, TALL = 15, LOW = 6.78;          // wall thickness; height beside the neighbours' houses; the walls beside Nikhil's lane and beside Monu, 7 ft with their top
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
 const BED = 2;                               // width of the bamboo strip
 
@@ -21,9 +21,9 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
     for (let i = 0; i < 5000; i++) { g.fillStyle = `rgba(${i % 2 ? '255,255,255' : '120,115,105'},${R(.03, .1)})`; g.fillRect(R(0, p), R(0, p), R(1, 5), R(1, 3)); } })), { foot: .7, grime: .15, mould: 0, top: TALL });
   brick.bumpMap = brick.map; brick.bumpScale = 3; brick.map.anisotropy = 8;
   const wall = (x0, z0, x1, z1, h, m) => { box(x0, z0, x1, z1, h, m, m, 0, parent); box(x0, z0, x1, z1, .22, cap, cap, h, parent); };
-  wall(0, GHUR + 1.3, T0, 77, TALL, brick);                                                   // Nikhil's side
+  wall(0, GHUR + 1.3, T0, 77, LOW, brick);                                                   // Nikhil's side
   wall(39 - T0, GHUR + 1.3, 39, 83.75, LOW, brick);                                     // Monu's side
-  for (const x of [0, 37.7]) { const h = x ? LOW - .03 : TALL + .7; box(x, GHUR, x + 1.3, GHUR + 1.3, h, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, h, parent); }   // the wall ends in a pillar where the ghur gadda begins
+  for (const x of [0, 37.7]) { const h = LOW - .03; box(x, GHUR, x + 1.3, GHUR + 1.3, h, brick, brick, 0, parent); box(x, GHUR, x + 1.3, GHUR + 1.3, .25, cap, cap, h, parent); }   // the wall ends in a pillar where the ghur gadda begins
   wall(-18.5, 77, T0, 77 + T0, TALL, white); wall(-18.5, 77 + T0, -18.5 + T0, 109.5, TALL, white);                      // behind Nikhil, along Golu
   wall(-18.5 + T0, 109.5 - T0, 13, 109.5, TALL, white); wall(13 - T0, 100 - T0, 13, 109.5 - T0, TALL, white); wall(13, 100 - T0, 39 - T0, 100, TALL, white);   // back, step, Pappu
 

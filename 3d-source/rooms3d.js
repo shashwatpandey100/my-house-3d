@@ -1,6 +1,6 @@
 /* Puts the house on the screen: materials, stored daylight, doors that open by themselves. Sizes live in house.js. */
 import { houseMeshes } from './housemesh.js'; import { AXIS, ROW, plan } from './house.js';
-import lightLane from './tex/light.bin'; import lightWide from './tex/light2.bin'; import teakURL from './tex/teak.webp'; import floorURL from './tex/floor.webp'; import floorNURL from './tex/floorn.webp'; import oxideURL from './tex/oxide.webp'; import graniteURL from './tex/granite.webp';
+import lightOne from './tex/light.bin'; import lightTwo from './tex/light2.bin'; import teakURL from './tex/teak.webp'; import floorURL from './tex/floor.webp'; import floorNURL from './tex/floorn.webp'; import oxideURL from './tex/oxide.webp'; import graniteURL from './tex/granite.webp';
 
 export const LIFT = { value: 0 };                 // 1 = roof taken off: the rooms get open-air light
 export function buildRooms({ T, load, parent, roof }) {
@@ -24,7 +24,7 @@ export function buildRooms({ T, load, parent, roof }) {
       .replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace('irradiance += getIBLIrradiance( geometryNormal );', '').replace('radiance += iblRadiance;', 'radiance += iblRadiance * smoothstep(0., .3, max(vBake.g, .5 * lift));')); };
   for (const m of Object.values(M)) { m.onBeforeCompile = bake; m.customProgramCacheKey = () => 'house'; }
 
-  /* the house in one of its two widths (see plan in house.js), with its own stored light */
+  /* the house in one of its two forms (see plan in house.js): as it is now, and with a first floor. Each has its own stored light */
   const make = (wide, light) => { const here = new T.Group(), above = new T.Group(); parent.add(here); roof.add(above); const { H, sets } = houseMeshes(T, false, wide), doors = H.doors.map(d => { const g = new T.Group(); g.position.set(...d.pivot); (d.roof ? above : here).add(g); return { ...d, g, now: 0, sign: d.side * (d.alongX ? -d.turn : d.turn) }; }); let at = 0;
   for (const s of sets) { const n = s.pos.length / 3, [name, door] = s.key.split('@'), top = name.endsWith('^'), mat = M[name.replace('^', '')], g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(s.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(s.nrm, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(s.uv, 2)); g.setAttribute('shade', new T.Float32BufferAttribute(s.shade, 1));
@@ -36,5 +36,5 @@ export function buildRooms({ T, load, parent, roof }) {
   const cells = new Map(), key = (x, y, z) => Math.round(x / 2) + ',' + Math.round(y / 3) + ',' + Math.round(z / 2); { let a = 0; for (const s of sets) { const n = s.pos.length / 3; if (/^(dark|oxide|stone|wash|granite)\^?$/.test(s.key)) for (let i = 0; i < n; i++) if (s.nrm[i * 3 + 1] > .9) { const j = (a + i) * 4, l = [0, 1, 2].reduce((t, k) => t + 2 * (light[j + k] / 255) ** 2 / 3, 0), q = key(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]), c = cells.get(q) || [0, 0]; c[0] += l; c[1]++; cells.set(q, c); } a += n; } }
   const probe = (x, y, z) => { if (!parent.visible || LIFT.value) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
   return { H, doors, probe, here, ...plan(wide), on: () => here.visible, show: v => { here.visible = above.visible = v; } }; };
-  const all = [make(false, lightLane), make(true, lightWide)], rooms = { all, now: all[0], wide: false, M, SHINY, probe: (...p) => rooms.now.probe(...p), pick: wide => { rooms.wide = wide; rooms.now = all[+wide]; all.forEach((h, i) => h.show(i === +wide)); } }; rooms.pick(false); return rooms;
+  const all = [make(1, lightOne), make(2, lightTwo)], rooms = { all, now: all[0], upper: false, M, SHINY, probe: (...p) => rooms.now.probe(...p), pick: upper => { rooms.upper = upper; rooms.now = all[+upper]; all.forEach((h, i) => h.show(i === +upper)); } }; rooms.pick(false); return rooms;
 }
