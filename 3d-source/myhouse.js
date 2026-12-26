@@ -47,12 +47,12 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const w = T0 + .15, W = w + PATH - .15, G = -18.5 + a;                                                                // paths run right against the side walls; G = edge of the bamboo in the back garden
   pave(w, 11.5, W, 80.4, 1, 23); pave(G + .15, 77.9, w - .2, 80.4, 5, 1); pave(G + .15, 80.6, G + PATH, 108.65, 1, 9);  // Nikhil's side, turn, Golu's side
   pave(39 - W, 12.9, 39 - w, 99.15, 1, 29); pave(CAR[2] + .2, 10.2, 37.5, 12.7, 7, 1);                                  // Monu's side, and across the front
-  lawn(CAR[2] + .15, .4, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
+  lawn(CAR[2] + .15, .4 + BED + .05, L - .1, 10.05); lawn(G + PATH + .1, 80.5, 0, 108.7);                                          // front and back-left gardens
   box(0, 80.6, .3, 108.7, .2, kerb, kerb, 0, parent);
   const LITE = matchMedia('(pointer:coarse)').matches ? .6 : 1;      // phones draw fewer leaves
 
   /* ---------- bamboo: thin stems close together, leaves from knee height to above the wall ---------- */
-  const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, and a show row in the back garden
+  const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [CAR[2] + .1, .4, L, .4 + BED], [-18.5 + T0, 77 + T0, G, 109.5 - T0]];      // both sides of the ghur gadda, the front beside the car space, and a show row in the back garden
   const stemMap = paint(64, 1, 1, (g, p) => { g.fillStyle = '#fff'; g.fillRect(0, 0, p, p); g.fillStyle = 'rgba(70,60,30,.75)'; g.fillRect(0, 0, p, 3); g.fillStyle = 'rgba(255,255,240,1)'; g.fillRect(0, 3, p, 4); g.fillStyle = 'rgba(60,70,20,.2)'; g.fillRect(0, 7, p, 10); }); stemMap.map.wrapS = stemMap.map.wrapT = T.RepeatWrapping; stemMap.roughness = .55;
   const stem = new T.CylinderGeometry(.45, 1, 1, 6, 9, true); { const p = stem.attributes.position, uv = stem.attributes.uv; for (let i = 0; i < p.count; i++) { const t = p.getY(i) + .5; p.setY(i, t); p.setX(i, p.getX(i) + 13 * t * t * t); uv.setY(i, t * 13); } stem.computeVertexNormals(); }
   /* one spray: a fan of long folded leaves that hang from a twig */
@@ -64,8 +64,8 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   const sprays = [spray(), spray(), spray()], leafMat = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8 });
   /* leaves are lit from both sides alike, so the hedge has no black patches */
   leafMat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
-  const shade = paint(512, 5, 5, (g, p) => { g.clearRect(0, 0, p, p); for (let i = 0; i < 1500; i++) { const x = R(0, p), y = R(0, p), t = R(.5, 2.6), l = R(34, 66), w = R(4, 7); g.fillStyle = `hsl(${R(92, 112)},${R(38, 55)}%,${R(9, 20)}%)`; for (const ox of [0, -p, p]) for (const oy of [0, -p, p]) { if (x + ox < -70 || x + ox > p + 70 || y + oy < -70 || y + oy > p + 70) continue; g.save(); g.translate(x + ox, y + oy); g.rotate(t); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .3, -w, l, 0); g.quadraticCurveTo(l * .3, w, 0, 0); g.fill(); g.restore(); } } });
-  shade.map.wrapS = shade.map.wrapT = T.RepeatWrapping; shade.alphaTest = .5; shade.side = T.DoubleSide;
+  const shade = paint(512, 5, 5, (g, p) => { g.clearRect(0, 0, p, p); for (let i = 0; i < 1500; i++) { const x = R(0, p), y = R(0, p), t = R(.5, 2.6), l = R(34, 66), w = R(4, 7); g.fillStyle = `hsl(${R(92, 112)},${R(42, 58)}%,${R(17, 31)}%)`; for (const ox of [0, -p, p]) for (const oy of [0, -p, p]) { if (x + ox < -70 || x + ox > p + 70 || y + oy < -70 || y + oy > p + 70) continue; g.save(); g.translate(x + ox, y + oy); g.rotate(t); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .3, -w, l, 0); g.quadraticCurveTo(l * .3, w, 0, 0); g.fill(); g.restore(); } } });
+  shade.map.wrapS = shade.map.wrapT = T.RepeatWrapping; shade.emissive.set('#5f8f3a'); shade.emissiveIntensity = .1; shade.alphaTest = .5; shade.side = T.DoubleSide;
   const o = new T.Object3D(), c = new T.Color(); o.rotation.order = 'YXZ';
   const many = (geo, mat, n, each) => { const im = new T.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { each(i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); } im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); parent.add(im); return im; };
   many(new T.BoxGeometry(), stone, slabs.length, i => { const [x, z, w, d] = slabs[i]; o.position.set(x, .105 + R(0, .012), z); o.rotation.set(0, 0, 0); o.scale.set(w, .13, d); c.setScalar(R(.94, 1.04)); });
@@ -73,16 +73,19 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen }) {
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
     flat(x0, z0, x1, z1, .1, mulch); block(x0, z0, x1, z1, 9);
-    box(x1 > 20 ? x0 : x1 - .18, z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent); if (z1 === GHUR) box(x1 > 20 ? x0 + .18 : 1.3, z1 - .18, x1 > 20 ? 37.7 : x1 - .18, z1, .24, kerb, kerb, 0, parent);
+    if (!alongZ) { box(x0, z1 - .18, x1, z1, .24, kerb, kerb, 0, parent); box(x0, z0, x0 + .18, z1 - .18, .24, kerb, kerb, 0, parent); }
+    else box(x1 > 20 ? x0 : x1 - .18, x1 > 20 ? z0 + BED : z0, x1 > 20 ? x0 + .18 : x1, z1, .24, kerb, kerb, 0, parent);
+    if (z1 === GHUR) box(x1 > 20 ? x0 + .18 : 1.3, z1 - .18, x1 > 20 ? 37.7 : x1 - .18, z1, .24, kerb, kerb, 0, parent);
     const n = Math.ceil(len / 20), at = (s, w, y) => alongZ ? o.position.set(mid + w, y, s) : o.position.set(s, y, mid + w);
     for (let k = 0; k < n; k++) { const s0 = from + len * k / n, s1 = from + len * (k + 1) / n, S = s1 - s0, tops = [];
       many(stem, stemMap, Math.round(S * 2.6), () => { const s = R(s0, s1), h = R(11.5, 14.8), r = R(.038, .07); at(s, R(-.7, .7), .08); o.rotation.set(R(-.035, .035), R(0, 6.3), R(-.035, .035)); o.scale.set(r, h, r); c.setHSL(R(.17, .27), R(.35, .5), R(.24, .42)); });
-      for (const g of sprays) many(g, leafMat, Math.round(S * 34 * LITE), () => {
-        const y = 1.7 + 12.6 * Math.pow(R(0, 1), .82), high = Math.max(0, Math.min(1, (y - 8) / 4)), open = R(0, 1) < .72, t = R(0, 1), w = open ? .15 + (.45 + .5 * high) * t : -.55 * t, turn = open ? 1 : -1;      // open = the side of the path, the other side is against the wall
+      for (const g of sprays) many(g, leafMat, Math.round(S * (alongZ ? 34 : 52) * LITE), () => {
+        const y = 1.7 + 12.6 * Math.pow(R(0, 1), .82), high = Math.max(0, Math.min(1, (y - 8) / 4)), open = R(0, 1) < .72, t = R(0, 1), face = !alongZ && R(0, 1) < .5 ? -1 : 1, w = face * (open ? .15 + (.45 + .5 * high) * t : -.55 * t), turn = face * (open ? 1 : -1);      // the front row is full on both sides, as it is seen from the road too
+             // open = the side of the path, the other side is against the wall
         at(R(s0, s1), w * path, y + (y > 12.5 ? R(-1.2, .6) : 0)); const out = alongZ ? 1.57 * path * turn : (path * turn > 0 ? 0 : 3.14), side = R(0, 1) < .5 ? -1 : 1;
         o.rotation.set(R(-.3, .7), out + side * (high > .5 && open ? R(0, 1.3) : R(.85, 1.6)), R(-.4, .4)); o.scale.setScalar(R(.75, 1.15)); const deep = open ? 1 - t : .6;
         c.setHSL(.275 - .05 * high + R(-.02, .02), R(.55, .72), (.17 + .1 * high + R(-.04, .06)) * (1 - .4 * deep)); });
-      for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S, 10.6), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 5 + w, uv.getY(i) * 10.6 / 5); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, 7.7); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
+      for (const w of [-.28, .3]) { const g = new T.PlaneGeometry(S - (n > 1 ? 0 : .7), 10), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * S + s0) / 5 + w, uv.getY(i) * 10 / 5); const m = put(new T.Mesh(g, shade), 0, 0, 0); at((s0 + s1) / 2, w, 7.2); m.position.copy(o.position); if (alongZ) m.rotation.y = Math.PI / 2; } }
   }
 
   parent = house;
