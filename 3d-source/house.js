@@ -20,11 +20,11 @@ export const UPPER = [
   [-2, 84.5, -1.25, 99.25, [[86.25, 93.75, 2.5, 8.5, 'win'], [95, 98.5, 0, 8.5, 'door', { hinge: 1, into: 1 }]]],
   [16.75, 84.5, 17.25, 99.25],
   [32.25, 84.5, 33, 99.25, [[84.85, 88.35, 0, 8.5, 'door', { hinge: 0, into: -1 }], [89.6, 96.6, 2.5, 8.5, 'win']]],
-  [12.25, 99.25, 33, 100.02],
-  [-2, 99.25, 12.25, 99.75, [[8.75, 11.75, 0, 8.5, 'door', { hinge: 1, into: 1 }]]],
+  [12.2, 99.2, 33, 100.02],
+  [-2, 99.2, 12.2, 99.75, [[8.75, 11.75, 0, 8.5, 'door', { hinge: 1, into: 1 }]]],
   [-2, 99.75, -1.25, 108.75, [[102.75, 105.75, 8, 9.5, 'win', { milk: 1 }]]],
-  [12.25, 100.02, 13.02, 109.52],
-  [-2, 108.75, 12.25, 109.52],
+  [12.2, 100.02, 13.02, 109.52],
+  [-2, 108.7, 12.2, 109.52],
 ];
 export const plan = wide => { const X = wide ? 6.75 : 0, M = wide ? 4 : 0, HR = 22 + X;      // X = how far the right-hand rooms move, M = the main door, HR = right edge of the hall
 /* name, x0, z0, x1, z1, floor */
@@ -130,7 +130,7 @@ export function buildHouse(T, wide = false) {
 
   /* built-in almirahs, one wall of each bedroom: shutters up to 8.5 ft, closed above */
   const almirah = (x0, x1, face, dir, n, z0, FL = 1.5, CE = FL + 12) => { const z1 = 99.2, d = (z1 - z0) / n, sh = (m, y0, y1, a, b, c, e, q) => { const u = face + dir * c, v = face + dir * e; trim(m, Math.min(u, v), FL + y0, a, Math.max(u, v), FL + y1, b, q); };
-    sh('granite', 0, .3, z0, z1, .12, .2); for (let i = 0; i < n; i++) { const a = z0 + i * d; sh('teak', .3, 6.75, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i }); sh('teak', 6.78, 8.47, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i + 9 }); const h = i % 2 ? a + .12 : a + d - .16; sh('iron', 2.9, 4.1, h, h + .04, -.06, -.02, { grain: 0 }); sh('iron', 6.95, 7.45, h, h + .04, -.06, -.02, { grain: 0 }); }
+    sh('granite', 0, .3, z0, z1, .105, .2); for (let i = 0; i < n; i++) { const a = z0 + i * d; sh('teak', .3, 6.75, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i }); sh('teak', 6.78, 8.47, a + .015, a + d - .015, .01, .1, { upright: 1, tint: i + 9 }); const h = i % 2 ? a + .12 : a + d - .16; sh('iron', 2.9, 4.1, h, h + .04, -.06, -.02, { grain: 0 }); sh('iron', 6.95, 7.45, h, h + .04, -.06, -.02, { grain: 0 }); }
     block('teak', dir > 0 ? x0 + .12 : x0, FL, z0, dir > 0 ? x1 : x1 - .12, FL + 8.5, z1, { free: 1, detail: 1 }); block('white', x0, FL + 8.5, z0, x1, CE, z1, { free: 1 }); solids.push({ x0, y0: FL, z0, x1, y1: CE, z1, roof: 0 }); };
   almirah(14.75, 16.75, 14.75, 1, 8, 84.5); almirah(36.25, 38.25, 36.25, 1, 8, 84.5);
 
@@ -182,11 +182,12 @@ export function buildHouse(T, wide = false) {
      doors from the kitchen and bedroom 2. You come in from the front balcony. w = wall with openings, heights from the upper floor */
   function upstairs(w, upper) { const C2 = TOP2, R2 = 33, fl = (mat, x0, z0, x1, z1, holes = []) => panel(mat, 1, [x0, RT - .02, z0], [x1, RT + .02, z1], holes, { sides: 0 });
     for (const q of UPPER) w(...q);
+    upper(() => { for (const [x0, z0, x1, z1, open = []] of UPPER) for (const [p, q, lo] of open) if (!lo) x1 - x0 > z1 - z0 ? fl('granite', p, z0, q, z1) : fl('granite', x0, p, x1, q); fl('granite', 24, 53, 24.5, 56.8); });      // stone sill under every door
     upper(() => { fl('dark', 7.5, 58, 22.75, 83.75); fl('dark', 23.25, 58, 32.25, 73); fl('wash', 23.25, 73.75, 32.25, 83.75); fl('oxide', -1.25, 84.5, 16.75, 99.25); fl('oxide', 17.25, 84.5, 32.25, 99.25); fl('wash', -1.25, 99.75, 12.25, 108.75);
       fl('stone', 7.15, 47.65, 24, 57.25); fl('stone', -5.9, 89.5, -2, 99.3); fl('stone', R2, 58, 38.62, 98.85, sky.map(([a, c, b, d]) => [a, b, c, d]));
       almirah(14.75, 16.75, 14.75, 1, 8, 84.5, RT); almirah(17.25, 19.25, 19.25, -1, 6, 88.75, RT);
-      const E1 = [['x', 84.5, 9, 13], ['x', 99.25, 8.75, 11.75], ['z', -1.25, 95, 98.5], ['z', 14.75, 84, 100]], E2 = [['x', 84.5, 17.8, 21.8], ['x', 84.5, 24, 27], ['z', 17.25, 88.75, 100], ['x', 99.25, 17.25, 19.25], ['z', 32.25, 84.85, 88.35]];
-      around(-1.25, 84.5, 14.75, 99.25, E1, RT, RT + .28, .06, 'teak'); around(17.25, 84.5, 32.25, 99.25, E2, RT, RT + .28, .06, 'teak'); around(-1.25, 84.5, 14.75, 99.25, [], C2 - 1.25, C2 - .95, .1, 'teak'); around(17.25, 84.5, 32.25, 99.25, E2.slice(2, 4), C2 - 1.25, C2 - .95, .1, 'teak');
+      const E1 = [['x', 84.5, 9, 13], ['x', 99.2, 8.75, 11.75], ['z', -1.25, 95, 98.5], ['z', 14.75, 84, 100]], E2 = [['x', 84.5, 17.8, 21.8], ['x', 84.5, 24, 27], ['z', 17.25, 88.75, 100], ['x', 99.2, 17.25, 19.25], ['z', 32.25, 84.85, 88.35]];
+      around(-1.25, 84.5, 14.75, 99.2, E1, RT, RT + .28, .06, 'teak'); around(17.25, 84.5, 32.25, 99.2, E2, RT, RT + .28, .06, 'teak'); around(-1.25, 84.5, 14.75, 99.2, [], C2 - 1.25, C2 - .95, .1, 'teak'); around(17.25, 84.5, 32.25, 99.2, E2.slice(2, 4), C2 - 1.25, C2 - .95, .1, 'teak');
       around(7.5, 58, 22.75, 83.75, [['x', 58, 13.25, 18.75], ['z', 22.75, 68.6, 72.6], ['x', 83.75, 9, 13], ['x', 83.75, 17.8, 21.8]], RT, RT + .28, .05, 'granite'); around(23.25, 58, 32.25, 73, [['z', 23.25, 68.6, 72.6], ['z', 32.25, 59, 62.5]], RT, RT + .28, .05, 'granite'); });
     /* balcony beside Monu: a low wall with an aluminium railing on it. Small balcony of bedroom 1 over the back garden: black metal railing */
     block('white', 38.6, RT, 58, OUT, RT + 1, 99.25, up); block('white', R2, RT, 98.85, 38.6, RT + 1, 99.25, up); rail('alu', 38.81, 58, 38.81, 99.05, RT + 1, 2.6); rail('alu', R2, 99.05, 38.81, 99.05, RT + 1, 2.6);

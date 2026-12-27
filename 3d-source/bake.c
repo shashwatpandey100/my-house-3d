@@ -28,12 +28,12 @@ static void gather(const float*o,const float*n,float*out){float t[3],b[3],u[3]={
    if(id>=100000){Tri*T0=&T[id-100000];int top=d[0]*T0->n[0]+d[1]*T0->n[1]+d[2]*T0->n[2]<0;for(int i=0;i<3;i++){c[i]=top?T0->eu[i]:T0->ed[i];alb[i]=top?T0->up[i]:T0->dn[i];nr[i]=top?T0->n[i]:-T0->n[i];}}
    else{Box*x=&B[id];int a=fc/2;nr[a]=(fc&1)?1:-1;for(int i=0;i<3;i++)alb[i]=x->alb[i];int g=x->face[fc];int uv[3][2]={{2,1},{0,2},{0,1}};if(g>=0)look(g,q[uv[a][0]],q[uv[a][1]],c);else for(int i=0;i<3;i++)c[i]=.35f*SKY[i];}
    float ns=nr[0]*SUN[0]+nr[1]*SUN[1]+nr[2]*SUN[2];if(ns>0){float z[3];for(int i=0;i<3;i++)z[i]=q[i]+nr[i]*.02f;float tq;int fq;if(hit(z,SUN,&tq,&fq,1)<0)for(int i=0;i<3;i++)c[i]+=SC[i]*ns;}
-   if(q[1]<21.6f)lamps(q,nr,c);
+   if(q[1]<26.2f)lamps(q,nr,c);
    for(int i=0;i<3;i++)c[i]*=alb[i];}
   for(int i=0;i<3;i++)S[i]+=c[i];}
  for(int i=0;i<3;i++)out[i]=S[i]/NR;}
 static int nextv;static pthread_mutex_t mu=PTHREAD_MUTEX_INITIALIZER;
-static void*work(void*z){for(;;){pthread_mutex_lock(&mu);int a=nextv;nextv+=64;pthread_mutex_unlock(&mu);if(a>=NV)return 0;for(int i=a;i<a+64&&i<NV;i++){if(bad[i]){F[i*3]=F[i*3+1]=F[i*3+2]=0;continue;}gather(P+i*3,N+i*3,F+i*3);if(P[i*3+1]<21.6f)lamps(P+i*3,N+i*3,F+i*3);}}}
+static void*work(void*z){for(;;){pthread_mutex_lock(&mu);int a=nextv;nextv+=64;pthread_mutex_unlock(&mu);if(a>=NV)return 0;for(int i=a;i<a+64&&i<NV;i++){if(bad[i]){F[i*3]=F[i*3+1]=F[i*3+2]=0;continue;}gather(P+i*3,N+i*3,F+i*3);if(P[i*3+1]<26.2f)lamps(P+i*3,N+i*3,F+i*3);}}}
 /* does the sun reach this corner, or any spot close to it on the same wall? */
 static float*Q;static void*sunny(void*z){for(;;){pthread_mutex_lock(&mu);int a=nextv;nextv+=64;pthread_mutex_unlock(&mu);if(a>=NV)return 0;for(int i=a;i<a+64&&i<NV;i++){float*n=N+i*3,*p=P+i*3;Q[i]=0;if(bad[i]){Q[i]=1;continue;}if(n[0]*SUN[0]+n[1]*SUN[1]+n[2]*SUN[2]<=0)continue;float u[3]={0,1,0},t[3],b[3];if(fabsf(n[1])>.9f){u[0]=1;u[1]=0;}t[0]=u[1]*n[2]-u[2]*n[1];t[1]=u[2]*n[0]-u[0]*n[2];t[2]=u[0]*n[1]-u[1]*n[0];b[0]=n[1]*t[2]-n[2]*t[1];b[1]=n[2]*t[0]-n[0]*t[2];b[2]=n[0]*t[1]-n[1]*t[0];
  for(int k=0;k<49&&!Q[i];k++){float r=1.5f*sqrtf(k/48.f),w=k*2.39996f,d[3],o[3],tt=0;int f;for(int q=0;q<3;q++)d[q]=t[q]*cosf(w)+b[q]*sinf(w);if(k){int h=hit(p,d,&tt,&f,0);if(h>=0&&tt<r+.02f)continue;}for(int q=0;q<3;q++)o[q]=p[q]+d[q]*r;if(hit(o,SUN,&tt,&f,1)<0)Q[i]=1;}}}}

@@ -13,9 +13,9 @@ export function houseMeshes(T, few = false, wide = false) {
   function face(S, p, a, w, s, lo, hi, holes) {
     const [u, v] = UV[a], near = p.detail ? [] : H.boxes.filter(b => b.p !== p && b.lo[a] <= w + .02 && b.hi[a] >= w - .02 && (s > 0 ? b.hi[a] > w + .03 : b.lo[a] < w - .03) && b.lo[u] < hi[u] - .01 && b.hi[u] > lo[u] + .01 && b.lo[v] < hi[v] - .01 && b.hi[v] > lo[v] + .01);
     const cover = near.filter(b => !b.roof || p.roof);
-    const lines = (k, h0, h1) => { const L = [[lo[k], 1], [hi[k], -1]]; const add = (c, d) => { if (c > lo[k] + .02 && c < hi[k] - .02) L.push([c, d]); };
-      for (const h of holes) { add(h[h0], -1); add(h[h1], 1); } for (const b of near) { add(b.lo[k], -1); add(b.hi[k], 1); }
-      L.sort((x, y) => x[0] - y[0]); const E = []; for (const l of L) { const q = E[E.length - 1]; if (q && l[0] - q[0] < .02) { if (q[1] !== l[1]) q[1] = E.length === 1 ? 1 : 0; } else E.push([...l]); } E[E.length - 1][1] = -1;
+    const lines = (k, h0, h1) => { const L = [[lo[k], 1, 1], [hi[k], -1, 1]], o = k === u ? v : u; const add = (c, d, big = 1) => { if (c > lo[k] + .02 && c < hi[k] - .02) L.push([c, d, big]); };
+      for (const h of holes) { add(h[h0], -1); add(h[h1], 1); } for (const b of near) { const big = Math.min(b.hi[o], hi[o]) - Math.max(b.lo[o], lo[o]) > .4 * (hi[o] - lo[o]) ? 1 : 0; add(b.lo[k], -1, big); add(b.hi[k], 1, big); }
+      L.sort((x, y) => x[0] - y[0]); const E = []; for (const l of L) { const q = E[E.length - 1]; if (q && l[0] - q[0] < .02) { if (E.length === 1) q[1] = 1; else if (l[2] > q[2]) { q[1] = l[1]; q[2] = l[2]; } else if (l[2] === q[2] && q[1] !== l[1]) q[1] = 0; } else E.push([...l]); } E[E.length - 1][1] = -1;
       const step = p.detail ? 3 : p.coarse || 1.2, out = []; for (let i = 0; i < E.length; i++) { out.push(E[i]); if (i + 1 === E.length) break; const A = E[i][0], B = E[i + 1][0], D = B - A; const inner = [];
         if (!p.detail && D > 1.3) { inner.push(A + .45, B - .45); } const f = [A, ...inner, B].sort((x, y) => x - y), g = []; for (let j = 0; j + 1 < f.length; j++) { const n = Math.ceil((f[j + 1] - f[j]) / step - .01); for (let m = 0; m < n; m++) if (j || m) g.push([f[j] + (f[j + 1] - f[j]) * m / n, 0]); } out.push(...g); }
       return out; };
