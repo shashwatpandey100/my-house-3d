@@ -49,7 +49,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   const drop = () => { for (const g of [here, above]) { g.traverse(m => m.geometry?.dispose()); g.removeFromParent(); } };
   parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
   return { H, doors, probe, drop, ...plan(cfg), on: () => here.visible }; };
-  const key = c => `${c.L}_${c.R}_${c.B}_${c.C}_${c.K}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
+  const key = c => `${c.L}_${c.R}_${c.B}_${c.C}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
   const first = make(START, houseMeshes(T, false, START), lightOne, nightOne);
   let wanted = 0, shown = key(START);
   const rooms = { all: [first], now: first, size: { ...START }, M, SHINY, probe: (...p) => rooms.now.probe(...p) };

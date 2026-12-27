@@ -3,15 +3,15 @@
    4 no railing runs into a wall   5 the roofed courtyard has no gap to the sky   6 no two surfaces lie in the same place (they would flicker) */
 import * as T from 'three'; import fs from 'fs'; import { buildHouse, plan, skylights, LIMIT, WIN_GAP, RT, HIGH, ALBEDO } from './house.js'; import { houseMeshes } from './housemesh.js';
 const src = fs.readFileSync('rooms3d.js', 'utf8'), known = new Set([...src.matchAll(/add\('(\w+)'|M\.(\w+) = wrap/g)].map(m => m[1] || m[2]));
-const found = new Map(), bad = (what, cfg) => { const k = `${cfg.L}/${cfg.R}/${cfg.B}/${cfg.C}/${cfg.K}`; found.has(what) ? found.get(what).push(k) : found.set(what, [k]); };
-const sizes = []; for (let L = LIMIT.L[0]; L <= LIMIT.L[1]; L += .5) for (let R = LIMIT.R[0]; R <= LIMIT.R[1]; R += .5) for (const B of [0, 1]) for (const C of [0, 1]) for (const K of [1, 0]) sizes.push({ L, R, B, C, K });
+const found = new Map(), bad = (what, cfg) => { const k = `${cfg.L}/${cfg.R}/${cfg.B}/${cfg.C}`; found.has(what) ? found.get(what).push(k) : found.set(what, [k]); };
+const sizes = []; for (let L = LIMIT.L[0]; L <= LIMIT.L[1]; L += .5) for (let R = LIMIT.R[0]; R <= LIMIT.R[1]; R += .5) for (const B of [0, 1]) for (const C of [0, 1]) sizes.push({ L, R, B, C });
 const cross = (a, b, e = .03) => [0, 1, 2].every(k => a.lo[k] < b.hi[k] - e && a.hi[k] > b.lo[k] + e), txt = b => b.mat + ' x' + [b.lo[0], b.hi[0]].map(v => v.toFixed(1)).join('..') + ' y' + [b.lo[1], b.hi[1]].map(v => v.toFixed(1)).join('..') + ' z' + [b.lo[2], b.hi[2]].map(v => v.toFixed(1)).join('..');
 for (const cfg of sizes) { let H; try { H = buildHouse(T, cfg); } catch (e) { bad('does not build: ' + e.message, cfg); continue; }
   const { X1, MID, ZF } = plan(cfg), all = H.panels, solid = all.filter(p => !p.detail && !p.thin);
   for (const p of all) { if (!known.has(p.mat) || p.top && !known.has(p.top)) bad('no material ' + p.mat, cfg); if (!(p.mat in ALBEDO) && !p.thin) bad('no light value for ' + p.mat, cfg); if (![0, 1, 2].every(k => p.hi[k] - p.lo[k] > .001)) bad('empty or inside out: ' + txt(p), cfg); }
   for (const l of [...H.loose, ...H.lathes]) if (!known.has(l.mat)) bad('no material ' + l.mat, cfg); for (const d of H.doors) for (const p of d.leaf) if (!known.has(p[0])) bad('no material ' + p[0], cfg);
   const monu = all.filter(p => p.mat === 'white' && p.a === 0 && Math.abs(p.hi[0] - X1) < .01 && p.hi[2] - p.lo[2] > 30)[0];
-  if (monu.holes.length !== (cfg.R >= WIN_GAP ? 3 + cfg.K : 0)) bad('wrong number of windows towards Monu', cfg); if (skylights(cfg).length !== (cfg.R < WIN_GAP ? 3 + cfg.K : 0)) bad('roof glass does not follow the rule', cfg);
+  if (monu.holes.length !== (cfg.R >= WIN_GAP ? 3 : 0)) bad('wrong number of windows towards Monu', cfg); if (skylights(cfg).length !== (cfg.R < WIN_GAP ? 1 : 0)) bad('roof glass does not follow the rule', cfg);
   const main = H.doors.filter(d => d.alongX && d.wide && d.cz > ZF - .3 && d.cz < ZF + 1); if (main.length !== 2 || main.some(d => Math.abs(d.cx - MID) > .01)) bad('front door not one pair in the middle', cfg);
   for (const p of solid) for (const h of p.holes) { const [u, v] = H.UV[p.a], q = { lo: [0, 0, 0], hi: [0, 0, 0] }; q.lo[p.a] = p.lo[p.a] - (p.a === 1 ? 0 : 1); q.hi[p.a] = p.hi[p.a] + (p.a === 1 ? 0 : 1); q.lo[u] = h[0] + .12; q.hi[u] = h[1] - .12; q.lo[v] = h[2] + .12; q.hi[v] = h[3] - .12;
     for (const b of H.boxes) if (b.p !== p && !b.p.detail && b.hi[1] > 1.45 && cross(q, b)) bad(`${txt(b)} stands in an opening of ${txt(p)}`.replace(/x\S+ /g, ''), cfg); }
@@ -21,7 +21,7 @@ for (const cfg of sizes) { let H; try { H = buildHouse(T, cfg); } catch (e) { ba
       if (!B.some(b => { let t0 = 0, t1 = 1e9; for (let k = 0; k < 3; k++) { const v = d[k] || 1e-9, p = (b.lo[k] - o[k]) / v, q = (b.hi[k] - o[k]) / v; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); } return t0 <= t1; })) { const s = o.map((v, k) => (v + d[k] * 12).toFixed(0)).join(); gaps[s] = 1; } }
     const g = Object.keys(gaps); if (g.length) { bad('courtyard has a gap to the open air', cfg); if (process.argv.includes('-v') && cfg.R === 4) console.log(JSON.stringify(cfg), g.slice(0, 6).join(' | ')); } } }
 /* 6: on a fair sample, because this one is slow */
-const near = [4, 6.5, 8, 10, 12], some = near.flatMap(L => [0, 4, 10].flatMap(R => [0, 1].flatMap(B => [0, 1].flatMap(C => [1, 0].map(K => ({ L, R, B, C, K }))))));
+const near = [4, 6.5, 8, 10, 12], some = near.flatMap(L => [0, 4, 10].flatMap(R => [0, 1].flatMap(B => [0, 1].map(C => ({ L, R, B, C })))));
 for (const cfg of some) { const { sets } = houseMeshes(T, false, cfg), planes = new Map();
   for (const s of sets) if (!s.key.includes('@')) for (let i = 0; i + 5 < s.idx.length; i += 6) { const c = [s.idx[i], s.idx[i + 1], s.idx[i + 2], s.idx[i + 5], s.idx[i + 4]], n = s.nrm.slice(c[0] * 3, c[0] * 3 + 3), a = n.findIndex(v => Math.abs(v) > .9999); if (a < 0) continue;
     const at = s.pos[c[0] * 3 + a], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (const v of c) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], s.pos[v * 3 + k]); hi[k] = Math.max(hi[k], s.pos[v * 3 + k]); } if (hi[a] - lo[a] > .001) continue; if (!c.every(v => [0, 1, 2].every(k => Math.min(s.pos[v * 3 + k] - lo[k], hi[k] - s.pos[v * 3 + k]) < .002))) continue;      // sloped or round pieces: not a rectangle

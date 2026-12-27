@@ -476,14 +476,14 @@ const stand = () => {                     // eyes at head height, moving a littl
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
 let houseSize = { ...SIZE };      // what the sliders say now
 /* the places to stand are given for the sizes the page starts with; this is how far each one moves sideways for other sizes */
-const shift = k => { const { X0, XI, hall, MID, B } = plan(houseSize); return { entry: MID - 21.5, lane: Math.min(0, X0 - 1.5 - 4.4), balcony: (B ? X0 - 1.85 : X0 + 1.5) - 6.9, inside: XI + hall / 2 - 18.5 }[k] || 0; }, deep = k => k === 'inside' ? plan(houseSize).S : 0;
-const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); pos.x += shift(k); pos.z += deep(k); if (k === 'entry' || k === 'inside') target.x += shift(k); target.z += k === 'entry' ? plan(houseSize).S : deep(k); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+const shift = k => { const { X0, XI, hall, MID, B } = plan(houseSize); return { entry: MID - 21.5, lane: Math.min(0, X0 - 1.5 - 4.4), balcony: (B ? X0 - 1.85 : X0 + 1.5) - 6.9, inside: XI + hall / 2 - 18.5 }[k] || 0; };
+const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); pos.x += shift(k); if (k === 'entry' || k === 'inside') target.x += shift(k); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k] && [START[k][0] + shift(k), START[k][1] + deep(k), ...START[k].slice(2)]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k] && [START[k][0] + shift(k), ...START[k].slice(1)]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -505,10 +505,10 @@ const amount = cfg => { const m = measure(cfg), l = daylight(TABLE, cfg) || {}; 
 const resize = async next => { houseSize = next; amount(next); const note = $('#busy'), t = setTimeout(() => { note.textContent = 'Updating 3D…'; }, 120);
   try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); if (houseSize === next) { houseSize = rooms.size; showSize(); note.textContent = 'That size did not work, so the last one stays'; } return; } finally { clearTimeout(t); }
   rooms.front(next); day?.lampsAt(nightLights(next, mine)); houseSolids(); walls = bigWalls(); leaves = doorLeaves(); note.textContent = ''; nudge(); mirrored = false; stale = true; draw(); };
-const showSize = () => { const { L, R, B, C, K } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#sK').checked = !!K; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
-const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked, K: +$('#sK').checked });
+const showSize = () => { const { L, R, B, C } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
+const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked });
 for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
-$('#sB').onchange = $('#sC').onchange = $('#sK').onchange = () => resize(sliders()); showSize();
+$('#sB').onchange = $('#sC').onchange = () => resize(sliders()); showSize();
 const LAYERS = { sizes, names, trees, shed, mine };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };

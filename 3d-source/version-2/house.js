@@ -1,33 +1,33 @@
 /* Version 2 of the house, in feet. This one file is the only place with sizes: the 3D, the light calculation and the walking all read from here.
    x = 0 is Nikhil's side, x = 39 Monu's side; z = 0 the road, growing to the back; y is height.
-   Rooms: a long hall beside the lane; along Monu, from the front, the khali area (open to the hall, a room later), the kitchen and washroom 2; at the back two
-   bedrooms side by side. Behind the courtyard washroom 1 and a store. Without the khali area (K = 0) the front of the house moves 13 ft back, up to the kitchen.
+   Rooms: a long hall beside the lane; along Monu, from the front, bedroom 2 with washroom 2 behind it, then the hall reaches over to Monu's wall and the kitchen opens from it;
+   at the back bedroom 1 beside the kitchen. Behind the courtyard washroom 1 and a store.
    Beside Nikhil lies the lane for the cars; at its end a door as wide as the lane opens into the courtyard with the L-shaped stairs. */
 export const G = .9, FL = 1.4, CE = 13.5, RT = 14, HIGH = 23;      // paving of the lane and the courtyard, floor of the house, ceiling, top of the roof, top of the high brick walls and of the glass over the stairs
 export const AXIS = 12, ROW = 48;                        // floor tiles are counted from here
 export const Z1 = 99.25, YARD = 77.75;                  // back of the house; YARD = where the courtyard begins
 export const TREE = [-4.5, 88];
 /* The sizes come from the two sliders and the balcony tick. L = the lane beside Nikhil, R = the lane beside Monu (both measured from the boundary wall to the house),
-   B = the balcony over Nikhil's lane, always 3 ft; K = the khali area. X0 and X1 = the outside of the house, OV = width of the balcony, HR = inner side of the wall towards Monu,
-   W = width of the house, D = width of the front door, MID = its middle (the house's middle, or the hall's when the kitchen comes to the front), S = how far the front has moved back,
-   ZF = front of the house, PO = front edge of the verandah, SX = the hall's side of the wall towards kitchen and washroom, XP = the wall between the bedrooms (its left side), PX = the wall between store and washroom 1. */
-export const START = { L: 8, R: 0, B: 1, C: 1, K: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
-export const plan = ({ L, R, B, C = 0, K = 1 } = START) => { const X0 = .75 + L, X1 = 38.25 - R, W = X1 - X0, HR = X1 - .75, XI = X0 + .75, SW = Math.max(5, Math.min(9.5, (W - 1.5) * 9.5 / 28)), SX = HR - SW - .5, hall = SX - XI, S = K ? 0 : 13;
-  const D = K ? Math.max(4.5, Math.min(8, W * 8 / 25.5)) : Math.max(4.5, Math.min(7, hall * 7 / 18)), MID = K ? (X0 + X1) / 2 : (XI + SX) / 2;
-  return { L, R, B, C, K, X: 0, M: 0, X0, X1, XI, OV: B ? 3 : 0, HR, W, MID, D, S, ZF: 47.25 + S, PO: 40.25 + S, SW, SX, hall, XP: SX - (hall < 12 ? 4.25 : 4.75), PX: Math.min(2.25, X0 - 4.3), E: Math.max(X0, Math.min(13.4, MID - D / 2 - 1.6)) }; };      // E = edge of the car space in front of the house: full width up to the verandah, unless the steps are in the way
+   B = the balcony over Nikhil's lane, always 3 ft. X0 and X1 = the outside of the house, OV = width of the balcony, XI and HR = inner side of the walls towards Nikhil and Monu,
+   W = width of the house, hall = width of the hall, D = width of the front door, MID = its middle (the middle of the hall), ZF = front of the house, PO = front edge of the verandah,
+   SX = the one long wall between hall and bedroom 2, and between bedroom 1 and kitchen (its left side), SW = width of the rooms along Monu, PX = the wall between store and washroom 1. */
+export const START = { L: 8, R: 0, B: 1, C: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
+export const plan = ({ L, R, B, C = 0 } = START) => { const X0 = .75 + L, X1 = 38.25 - R, W = X1 - X0, HR = X1 - .75, XI = X0 + .75, SW = Math.max(6, Math.min(12, (W - 1.5) * 12 / 28)), SX = HR - SW - .5, hall = SX - XI;
+  const D = Math.max(4.5, Math.min(8, hall * 8 / 15.5)), MID = (XI + SX) / 2;
+  return { L, R, B, C, X: 0, M: 0, X0, X1, XI, OV: B ? 3 : 0, HR, W, MID, D, ZF: 47.25, PO: 40.25, SW, SX, hall, PX: Math.min(2.25, X0 - 4.3), E: Math.max(X0, Math.min(13.4, MID - D / 2 - 1.6)) }; };      // E = edge of the car space in front of the house: full width up to the verandah, unless the steps are in the way
 /* what each room measures inside, for the menu */
-export const rooms = cfg => { const { XI, HR, SX, SW, XP, PX, S, K } = plan(cfg); return { hall: [SX - XI, 36 - S], ...(K ? { 'khali area': [SW, 12.5] } : {}), kitchen: [SW, 13], 'bedroom 1': [XP - XI, 14], 'bedroom 2': [HR - XP - .5, 14], 'washroom 1': [12.25 - PX - .5, 9.5], 'washroom 2': [SW, 9.5], store: [PX + 3.5, 9.5] }; };
-/* the glass in the roof along Monu's wall, one sheet for every room there and all in one line; only when there is no lane beside Monu */
+export const rooms = cfg => { const { hall, SW, PX } = plan(cfg); return { hall: [hall, 36], kitchen: [SW, 14], 'bedroom 1': [hall, 14], 'bedroom 2': [SW, 16], 'washroom 1': [12.25 - PX - .5, 9.5], 'washroom 2': [SW, 9.5], store: [PX + 3.5, 9.5] }; };
+/* one big glass in the roof along Monu's wall, over the kitchen and the end of the hall in front of it; only when there is no lane beside Monu */
 export const WIN_GAP = 2;      // from this width of lane beside Monu the rooms there get windows; below it, the glass in the roof instead
-export const skylights = cfg => { const { R, HR, K } = plan(cfg); return R >= WIN_GAP ? [] : [...(K ? [[49.5, 59.3]] : []), [62.5, 68.5], [76, 82.5], [87, 95]].map(([a, b]) => [HR - 4.5, HR - .3, a, b]); };
-/* left edges of the four front pillars: one at each corner, two that frame the door */
-export const pillarsAt = cfg => { const { X0, X1, MID, D } = plan(cfg); return [X0 + .2, MID - D / 2 - 1.55, MID + D / 2 + .45, X1 - 1.25]; };
-/* the side towards the lane: pillars, between them a very big door in the middle and a big window on each side; closer together when the hall is short */
-export const pillarsOnLane = K => K ? [[47.25, 48.65], [56.95, 58.35], [66.65, 68.05], [76.35, 77.75]] : [[60.25, 61.65], [64.6, 66], [72, 73.4], [76.35, 77.75]];
+export const skylights = cfg => { const { R, HR } = plan(cfg); return R >= WIN_GAP ? [] : [[HR - 4.5, HR - .3, 76, 95]]; };
+/* left edges of the four front pillars: one at each corner, one beside the front door, one halfway from there to Monu's corner */
+export const pillarsAt = cfg => { const { X0, X1, MID, D } = plan(cfg); const a = MID + D / 2 + .45, b = X1 - 1.25; return [X0 + .2, a, (a + b) / 2, b]; };
+/* the side towards the lane: pillars, between them a very big door in the middle and a big window on each side */
+export const LANE = [[47.25, 48.65], [56.95, 58.35], [66.65, 68.05], [76.35, 77.75]];
 export const ALBEDO = { white: [.84, .835, .82], roofwhite: [.8, .8, .78], teak: [.4, .22, .1], cab: [.36, .32, .26], splash: [.74, .72, .66], inox: [.5, .5, .49], dark: [.085, .085, .08], stone: [.2, .2, .2], granite: [.04, .04, .042], marble: [.78, .77, .74], oxide: [.27, .29, .23], wash: [.62, .63, .62], plinth: [.3, .3, .3], frame: [.85, .85, .84], iron: [.03, .03, .03], steel: [.5, .5, .5], brass: [.5, .36, .15], tile: [.5, .17, .07], plank: [.42, .16, .07], pitwall: [.42, .43, .42], land: [.34, .33, .22], leaf: [.09, .15, .05], pave: [.52, .51, .47], pebble: [.6, .57, .5], outside: [.75, .74, .72], glass: [0, 0, 0], lamp: [.9, .9, .9], blockwall: [.5, .49, .46], slab: [.1, .107, .115], blacktile: [.035, .037, .04], redbrick: [.33, .12, .075], chev: [.24, .24, .23], gravel: [.3, .3, .29], tread: [.36, .19, .08] };
 
 export function buildHouse(T, cfg = START) {
-  const { X0, X1, XI, OV, HR, W, MID, D, E, S, ZF, PO, SW, SX, XP, PX, hall, K: khali, B: balcony, R: gap, C: covered } = plan(cfg), XB = X0 - OV, Z0 = ZF, ZI = ZF + .75, ZR = ZF - .75;      // XI = inner side of the wall towards the lane, XB = edge of the balcony, ZI = inner side of the front wall, ZR = where the roof over the verandah meets the one over the house
+  const { X0, X1, XI, OV, HR, W, MID, D, E, ZF, PO, SW, SX, PX, hall, B: balcony, R: gap, C: covered } = plan(cfg), XB = X0 - OV, Z0 = ZF, ZI = ZF + .75, ZR = ZF - .75;      // XI = inner side of the wall towards the lane, XB = edge of the balcony, ZI = inner side of the front wall, ZR = where the roof over the verandah meets the one over the house
   const panels = [], boxes = [], solids = [], loose = [], doors = [], lathes = [], tris = [], lamps = [], dots = [];      // dots: where the tiled floor gets its brass dots
   const BZ = covered ? 77 : 98.75, BACK = 96;      // BZ = end of the balcony; BACK = where the high roof over the courtyard ends, behind it a flat strip at the height of the terrace
   const SKY = skylights(cfg);      // x0, x1, z0, z1 of every glass in the roof
@@ -102,48 +102,48 @@ export function buildHouse(T, cfg = START) {
 
   /* ----- the house: floors ----- */
   panel('plinth', 1, [X0, 0, Z0], [X1, B, Z1], [], { top: 'granite' }); const tiled = (...q) => { floor('dark', ...q); dots.push(q); };
-  tiled(XI, ZI, HR, 74.25); tiled(XI, 74.25, SX + .25, 84.25); floor('wash', SX + .25, 74.25, HR, 84.25); floor('oxide', XI, 84.25, HR, 98.5);
+  tiled(XI, ZI, SX + .25, 84.25); tiled(SX + .25, 74.25, HR, 98.5); floor('oxide', SX + .25, ZI, HR, 64.25); floor('wash', SX + .25, 64.25, HR, 74.25); floor('oxide', XI, 84.25, SX + .25, 98.5);
   const wall = (x0, z0, x1, z1, open = [], y0 = B, y1 = CE) => { const alongX = x1 - x0 > z1 - z0; panel('white', alongX ? 2 : 0, [x0, y0, z0], [x1, y1, z1], open.map(([s, e, lo, hi]) => [s, e, lo ? FL + lo : y0, FL + hi])); for (const [s, e, lo, hi, kind, o = {}] of open) fit(alongX, x0, z0, x1, z1, s, e, FL + lo, FL + hi, kind, o); };
-  /* ----- outer walls. Front: the main door, a window on each side of it, and one in the kitchen when the kitchen comes to the front ----- */
+  /* ----- outer walls. Front: the main door in the middle of the hall, a small window on each side of it, and a big one in bedroom 2 ----- */
   const win = (at, w, lo = 2.5, hi = 10, o = { louvre: 1 }) => [at - w / 2, at + w / 2, lo, hi, 'win', o], front = [[MID - D / 2, MID + D / 2, 0, 10, 'main', { louvre: 1 }]];
-  { const right = khali ? X1 : SX + .25, w = Math.min(6, (right - X0 - D) / 2 - (khali ? 1.5 : 2)); if (w >= 2.4) front.push(win((X0 + (khali ? 0 : .35) + MID - D / 2) / 2, w), win((right - (khali ? 0 : .35) + MID + D / 2) / 2, w)); if (!khali) front.push(win(SX + .5 + SW / 2, Math.min(5, SW - 2), 3.8)); }
+  { const free = (hall - D) / 2, w = Math.min(4, free - 1.1), o = w < 3.5 ? {} : { louvre: 1 }; if (w >= 1.9) front.push(win(XI + free / 2, w, 2.5, 10, o), win(SX - free / 2, w, 2.5, 10, o)); front.push(win(SX + .5 + (SW - 2.1) / 2, Math.min(6, SW - 3.1))); }
   wall(X0, Z0, X1, ZI, front);
-  const small = [6.4, 8.8, { milk: 1 }]; wall(HR, ZI, X1, 98.5, gap >= WIN_GAP ? [...(khali ? [win(54.25, 6)] : []), win(66, 4.6, 3.8), win(79.25, 2.6, ...small), win(91.5, 6)] : []); wall(X0, 98.5, X1, Z1);
-  const P = pillarsOnLane(khali), leaf = (a, b, hinge, into = 1) => [a, b, 0, 9, 'door', { into, hinge }];
-  wall(X0, ZI, XI, 98.5, [[P[0][1], P[1][0], 2, 10.6, 'win'], [P[1][1], P[2][0], 0, 10.6, 'main', { louvre: 1 }], [P[2][1], P[3][0], 2, 10.6, 'win'], ...(khali ? [leaf(79, 82.5, 0)] : []), leaf(85.2, 88.7, 0), [89.8, 95.8, 2.6, 9, 'win']]);
+  const small = [6.4, 8.8, { milk: 1 }]; wall(HR, ZI, X1, 98.5, gap >= WIN_GAP ? [win(69.25, 2.6, ...small), win(79.25, 6), win(90, 4.6, 3.8)] : []); wall(X0, 98.5, X1, Z1);
+  const P = LANE, leaf = (a, b, hinge, into = 1) => [a, b, 0, 9, 'door', { into, hinge }];
+  wall(X0, ZI, XI, 98.5, [[P[0][1], P[1][0], 2, 10.6, 'win'], [P[1][1], P[2][0], 0, 10.6, 'main', { louvre: 1 }], [P[2][1], P[3][0], 2, 10.6, 'win'], leaf(79, 82.5, 0), leaf(85.2, 88.7, 0), [89.8, 95.8, 2.6, 9, 'win']]);
   for (const [a, b] of P.slice(0, 3)) block('white', X0 - .6, G, a, X0, CE, b);
   /* ----- walls between the rooms ----- */
-  const door = Math.min(3.5, SX - XP - 1.25);      // both bedroom doors are alike, left and right of the wall between the rooms; washroom 2's door is at the far end, beside Monu's wall
-  wall(SX, 74.5, SX + .5, 84); if (khali) wall(SX, 60.5, HR, 61); wall(SX, 74, HR, 74.5);
-  wall(XI, 84, HR, 84.5, [leaf(XP - .35 - door, XP - .35, 1), leaf(XP + .85, XP + .85 + door, 0), leaf(HR - 3.4, HR - .4, 1, -1)]); wall(XP, 84.5, XP + .5, 98.5);
-  /* built-in cupboards along the back wall of both bedrooms: shutters up to 8.5 ft, closed above */
-  for (const [x0, x1] of [[XI, XP], [XP + .5, HR]]) { const z = 96.4, n = Math.max(2, Math.round((x1 - x0) / 1.75)), d = (x1 - x0) / n; block('white', x0, FL + 8.5, z + .1, x1, CE, 98.5); block('teak', x0, FL, z + .1, x1, FL + 8.5, z + .16, { detail: 1, grain: 1, upright: 1 }); trim('granite', x0, FL, z + .04, x1, FL + .3, z + .1, { grain: 0 });
-    solids.push({ x0, y0: FL, z0: z, x1, y1: FL + 8.5, z1: 98.5, roof: 0 });
-    for (let i = 0; i < n; i++) { const a = x0 + i * d + .02, b = x0 + (i + 1) * d - .02; trim('teak', a, FL + .32, z, b, FL + 6.4, z + .1, { upright: 1, tint: i }); trim('teak', a, FL + 6.44, z, b, FL + 8.46, z + .1, { upright: 1, tint: i + 3 }); const h = i % 2 ? a + .12 : b - .18; trim('brass', h, FL + 2.9, z - .1, h + .06, FL + 4.1, z, { grain: 0 }); } }
-  /* ----- kitchen: open to the hall. Worktop along Monu's wall and the front, tall units on the washroom's wall ----- */
-  { const y = v => FL + v, X = HR, FX = X - 2, a = SX + (SW > 8 ? 2 : 1), box = (x0, z0, x1, z1, h) => solids.push({ x0, y0: FL, z0, x1, y1: y(h), z1, roof: 0 });
+  wall(SX, ZI, SX + .5, 74.5, [leaf(60, 63.5, 0)]); wall(SX + .5, 64, HR, 64.5, [leaf(SX + Math.min(2, SW - 5.2), SX + Math.min(2, SW - 5.2) + 3, 0)]); wall(SX + .5, 74, HR, 74.5);
+  wall(XI, 84, SX + .5, 84.5, [leaf(MID - 1.75, MID + 1.75, 0)]); wall(SX, 84.5, SX + .5, 98.5);
+  /* built-in cupboards: bedroom 1 along the back wall, bedroom 2 along Monu's wall. Shutters up to 8.5 ft, closed above */
+  for (const [alongX, s, e, back] of [[true, XI, SX, 98.5], [false, ZI, 64, HR]]) { const z = back - 2.1, n = Math.max(2, Math.round((e - s) / 1.75)), d = (e - s) / n, put = (how, m, u, lo, c, v, hi, w, o) => alongX ? how(m, u, lo, c, v, hi, w, o) : how(m, c, lo, u, w, hi, v, o);
+    put(block, 'white', s, FL + 8.5, z + .1, e, CE, back); put(block, 'teak', s, FL, z + .1, e, FL + 8.5, z + .16, { detail: 1, grain: 1, upright: 1 }); put(trim, 'granite', s, FL, z + .04, e, FL + .3, z + .1, { grain: 0 });
+    solids.push(alongX ? { x0: s, y0: FL, z0: z, x1: e, y1: FL + 8.5, z1: back, roof: 0 } : { x0: z, y0: FL, z0: s, x1: back, y1: FL + 8.5, z1: e, roof: 0 });
+    for (let i = 0; i < n; i++) { const a = s + i * d + .02, b = s + (i + 1) * d - .02; put(trim, 'teak', a, FL + .32, z, b, FL + 6.4, z + .1, { upright: 1, tint: i }); put(trim, 'teak', a, FL + 6.44, z, b, FL + 8.46, z + .1, { upright: 1, tint: i + 3 }); const h = i % 2 ? a + .12 : b - .18; put(trim, 'brass', h, FL + 2.9, z - .1, h + .06, FL + 4.1, z, { grain: 0 }); } }
+  /* ----- kitchen at the back beside Monu, open to the hall: tall units and cooker on the back wall, worktop with the sink along Monu's wall under the big glass ----- */
+  { const y = v => FL + v, X = HR, FX = X - 2, BW = 98.5, F = BW - 2, Z = 85, n = SW > 9.5 ? 3 : 1, s = SX + .6, w = Math.min(3, SW - 3.2), g = s + w, k = g + (n > 1 ? 2.3 : 0), box = (x0, z0, x1, z1, h) => solids.push({ x0, y0: FL, z0, x1, y1: y(h), z1, roof: 0 });
     /* a row of shutters on a face: [first, last, floor, top], n of them; on = which way they look */
     const row = (alongX, at, on, s, e, y0, y1, n, mat = 'cab', pull = 1) => { const d = (e - s) / n, f = at + on * .08; for (let i = 0; i < n; i++) { const p = s + i * d + .015, q = s + (i + 1) * d - .015, put = (m, u, v, lo, hi, c, w, o = { grain: 0 }) => alongX ? trim(m, u, lo, Math.min(c, w), v, hi, Math.max(c, w), o) : trim(m, Math.min(c, w), lo, u, Math.max(c, w), hi, v, o);
       put(mat, p, q, y0, y1, at, f); if (pull) { const h = i % 2 ? p + .1 : q - .15, m = y0 < FL + 1 ? Math.min(y1 - .15, FL + 4.4) : y0 + 1.1; put('iron', h, h + .05, m - .9, m, f, f + on * .07); } } };
     const counter = (x0, z0, x1, z1) => { block('cab', x0, y(.3), z0, x1, y(2.85), z1, { detail: 1 }); box(x0, z0, x1, z1, 2.97); };
-    counter(FX, 63, X, 72); counter(a, 61, X, 63); block('granite', FX + .15, FL, 63.15, X, y(.3), 72, { detail: 1 }); block('granite', a + .1, FL, 61, X, y(.3), 62.85, { detail: 1 });
-    row(false, FX, -1, 63.1, 72, y(.32), y(2.8), 5); row(true, 63, 1, a, FX - .1, y(.32), y(2.8), Math.max(1, Math.round((FX - a) / 1.7)));
-    trim('granite', FX - .14, y(2.85), 63.14, X, y(2.97), 72, { grain: 0 }); trim('granite', a - .06, y(2.85), 61, X, y(2.97), 63.14, { grain: 0 });
-    const over = gap >= WIN_GAP ? 3.6 : 4.8; trim('splash', X - .04, y(2.97), 61, X, y(over), 72, { grain: 0 }); trim('splash', a, y(2.97), 61, X - .04, y(khali ? 4.8 : 3.6), 61.04, { grain: 0 });
+    counter(FX, Z, X, BW); counter(k, F, FX, BW); block('granite', FX + .15, FL, Z + .1, X, y(.3), BW, { detail: 1 }); block('granite', k, FL, F + .15, FX + .15, y(.3), BW, { detail: 1 });
+    row(false, FX, -1, Z, F - .1, y(.32), y(2.8), 7); if (FX - k > .8) row(true, F, -1, k, FX - .1, y(.32), y(2.8), Math.max(1, Math.round((FX - k) / 1.6)));
+    trim('granite', FX - .14, y(2.85), Z - .06, X, y(2.97), BW, { grain: 0 }); trim('granite', k, y(2.85), F - .14, FX - .14, y(2.97), BW, { grain: 0 });
+    trim('splash', X - .04, y(2.97), Z, X, y(gap >= WIN_GAP ? 3.6 : 4.8), BW, { grain: 0 }); trim('splash', k, y(2.97), BW - .04, X - .04, y(4.8), BW, { grain: 0 });
     /* cooker and hood */
-    trim('iron', X - 1.75, y(2.97), 68.75, X - .35, y(3.0), 71.05, { grain: 0 }); for (const [u, v] of [[-1.4, 69.3], [-1.4, 70.5], [-.75, 69.3], [-.75, 70.5]]) { trim('inox', X + u - .2, y(3.0), v - .025, X + u + .2, y(3.06), v + .025, { grain: 0 }); trim('inox', X + u - .025, y(3.0), v - .2, X + u + .025, y(3.06), v + .2, { grain: 0 }); }
-    trim('inox', X - 1.6, y(5.3), 68.7, X, y(5.5), 71.1, { grain: 0 }); trim('inox', X - 1.1, y(5.5), 69.3, X, y(5.8), 70.5, { grain: 0 }); trim('inox', X - .85, y(5.8), 69.5, X, CE, 70.3, { grain: 0 }); solids.push({ x0: X - 1.6, y0: y(5.3), z0: 68.7, x1: X, y1: CE, z1: 71.1, roof: 0 });
-    /* sink and tap, under the window when the kitchen is at the front */
-    if (FX - a > 2.2) { const m = SX + .5 + SW / 2; trim('inox', m - 1.05, y(2.97), 61.45, m + 1.05, y(2.985), 62.75, { grain: 0 }); trim('iron', m - .95, y(2.985), 61.6, m + .95, y(2.99), 62.65, { grain: 0 }); trim('inox', m - .04, y(2.97), 61.28, m + .04, y(4), 61.36, { grain: 0 }); trim('inox', m - .04, y(3.92), 61.36, m + .04, y(4), 62, { grain: 0 }); }
-    /* cupboards on the wall, only where there is no window */
-    if (gap < WIN_GAP) { block('cab', X - 1.1, y(4.8), 61, X, y(7.6), 68.5, { detail: 1 }); row(false, X - 1.1, -1, khali ? 62.1 : 61.1, 68.5, y(4.8), y(7.6), 4); trim('warm', X - .5, y(4.76), 61.2, X - .42, y(4.8), 68.4); solids.push({ x0: X - 1.1, y0: y(4.8), z0: 61, x1: X, y1: y(7.6), z1: 68.5, roof: 0 }); }
-    /* tall units: fridge, a glass cupboard with a light in it, a store cupboard */
-    { const s = SX + .1, F = 72, n = SW > 8 ? 3 : 1, w = Math.min(3, SW - 2.4), g = s + w, k = g + (n > 1 ? 2.3 : 0); block('cab', g, FL, F + (n > 1 ? .9 : 0), n > 1 ? k : X, y(8.5), 74, { detail: 1 }); if (n > 1) block('cab', k, FL, F, X, y(8.5), 74, { detail: 1 }); block('cab', s, y(6.6), F, g, y(8.5), 74, { detail: 1 }); block('white', s, y(8.5), F, X, CE, 74); box(s, F, X, 74, 8.5);
-      trim('cab', s, FL, F, s + .06, y(6.6), 74, { grain: 0 }); block('inox', s + .1, y(.12), F + .1, g - .05, y(6.55), 74, { detail: 1 }); trim('inox', s + .12, y(.15), F, g - .07, y(2.3), F + .1, { grain: 0 }); trim('inox', s + .12, y(2.34), F, g - .07, y(6.5), F + .1, { grain: 0 }); for (const [p, q] of [[1.2, 2.1], [2.7, 4.6]]) trim('iron', g - .32, y(p), F - .1, g - .26, y(q), F, { grain: 0 });
+    const c = k + 1.4; trim('iron', c - 1.15, y(2.97), BW - 1.75, c + 1.15, y(3.0), BW - .35, { grain: 0 }); for (const u of [c - .6, c + .6]) for (const v of [BW - 1.4, BW - .75]) { trim('inox', u - .2, y(3.0), v - .025, u + .2, y(3.06), v + .025, { grain: 0 }); trim('inox', u - .025, y(3.0), v - .2, u + .025, y(3.06), v + .2, { grain: 0 }); }
+    trim('inox', c - 1.2, y(5.3), BW - 1.6, c + 1.2, y(5.5), BW, { grain: 0 }); trim('inox', c - .6, y(5.5), BW - 1.1, c + .6, y(5.8), BW, { grain: 0 }); trim('inox', c - .4, y(5.8), BW - .85, c + .4, CE, BW, { grain: 0 }); solids.push({ x0: c - 1.2, y0: y(5.3), z0: BW - 1.6, x1: c + 1.2, y1: CE, z1: BW, roof: 0 });
+    /* cupboards on the wall between the hood and Monu's wall */
+    if (X - c > 2.4) { const a = c + 1.3; block('cab', a, y(4.8), BW - 1.1, X, y(7.6), BW, { detail: 1 }); row(true, BW - 1.1, -1, a, X, y(4.8), y(7.6), 2); trim('warm', a + .1, y(4.76), BW - .5, X - .1, y(4.8), BW - .42); solids.push({ x0: a, y0: y(4.8), z0: BW - 1.1, x1: X, y1: y(7.6), z1: BW, roof: 0 }); }
+    /* sink and tap */
+    { const m = 90; trim('inox', X - 1.75, y(2.97), m - 1.05, X - .45, y(2.985), m + 1.05, { grain: 0 }); trim('iron', X - 1.65, y(2.985), m - .95, X - .6, y(2.99), m + .95, { grain: 0 }); trim('inox', X - .36, y(2.97), m - .04, X - .28, y(4), m + .04, { grain: 0 }); trim('inox', X - 1, y(3.92), m - .04, X - .36, y(4), m + .04, { grain: 0 }); }
+    /* tall units: fridge and a glass cupboard with a light in it */
+    { if (n > 1) block('cab', g, FL, F + .9, k, y(8.5), BW, { detail: 1 }); block('cab', s, y(6.6), F, g, y(8.5), BW, { detail: 1 }); block('white', SX + .5, y(8.5), F, k, CE, BW); box(SX + .5, F, k, BW, 8.5); trim('cab', SX + .5, FL, F, s, y(8.5), F + .1, { grain: 0 }); trim('cab', g - .05, FL, F, g, y(6.6), BW, { grain: 0 }); if (n > 1) trim('cab', k - .06, y(2.6), F, k, y(8.2), F + .9, { grain: 0 });
+      trim('cab', s, FL, F, s + .06, y(6.6), BW, { grain: 0 }); block('inox', s + .1, y(.12), F + .1, g - .05, y(6.55), BW, { detail: 1 }); trim('inox', s + .12, y(.15), F, g - .07, y(2.3), F + .1, { grain: 0 }); trim('inox', s + .12, y(2.34), F, g - .07, y(6.5), F + .1, { grain: 0 }); for (const [p, q] of [[1.2, 2.1], [2.7, 4.6]]) trim('iron', g - .32, y(p), F - .1, g - .26, y(q), F, { grain: 0 });
       row(true, F, -1, s, g, y(6.63), y(8.45), 2, 'cab', 0);
       if (n > 1) { trim('cab', g, FL, F, k, y(2.6), F + .9, { grain: 0 }); row(true, F, -1, g, k, y(.1), y(2.55), 2); trim('cab', g, y(8.2), F, k, y(8.5), F + .9, { grain: 0 }); for (const q of [4, 5.4, 6.8]) trim('teak', g + .06, y(q), F + .12, k - .06, y(q + .07), F + .9); trim('warm', g + .2, y(8.14), F + .3, k - .2, y(8.2), F + .4);
         const mid = (g + k) / 2; for (const [p, q] of [[g, mid], [mid, k]]) { trim('iron', p + .01, y(2.62), F - .06, p + .1, y(8.18), F + .02, { grain: 0 }); trim('iron', q - .1, y(2.62), F - .06, q - .01, y(8.18), F + .02, { grain: 0 }); trim('iron', p + .1, y(2.62), F - .06, q - .1, y(2.71), F + .02, { grain: 0 }); trim('iron', p + .1, y(8.09), F - .06, q - .1, y(8.18), F + .02, { grain: 0 }); trim('glass', p + .1, y(2.71), F - .03, q - .1, y(8.09), F - .015, { grain: 0 }); }
-        row(true, F, -1, k, FX - .1, y(.1), y(8.45), Math.max(1, Math.round((FX - k) / 1.4))); } } }
+      } } }
   /* one step up along the lane and at the main door */
   block('stone', X0, B, P[1][1], XI, FL, P[2][0], { sides: 0 }); block('stone', MID - D / 2, B, Z0, MID + D / 2, FL, ZI, { sides: 0 });
   /* ----- verandah in front, after the photo: black tiles and steps, white square pillars with a black foot, wooden ceiling ----- */
@@ -202,7 +202,7 @@ export function buildHouse(T, cfg = START) {
     stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + 6.5, Math.max(z0, z1) + .1, 1); };
   rail(-5.2, S1 + .2, covered ? -4.5 : -4.4, S1 + .2); if (balcony) { const x = XB + .15; rail(x, ZR + .15, x, covered ? 76.9 : 98.55); rail(x, ZR + .15, X0, ZR + .15); }
   /* low white wall round the roof, an open iron railing towards Monu so the light comes in; open where the bridge and the balcony meet it */
-  guard(X0, ZR - .05, X1, ZR + .35); rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(11.8, Z1 - .4, 12.25, 108.35);
+  guard(X0, ZR - .05, X1, ZR + .35); rail(X1 - .2, ZR + .35, X1 - .2, Z1 - .4); guard(12.25, Z1 - .4, X1, Z1); if (covered) { if (!balcony) guard(X0, ZR + .35, X0 + .4, 77); } else { if (balcony) guard(-4.4, 98.85, XB, 99.25); else { guard(X0, ZR + .35, X0 + .4, 98.75); guard(-4.4, 98.85, Math.min(X0, 11.8), 99.25); } guard(-4.4, 99.25, -4, S1 + .3); } guard(-4, 108.35, 12.2, 108.75); guard(balcony && XB > 9 ? 12.05 : 11.8, Z1 - .4, 12.25, 108.35);
 
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the
      brick. It rests on the two high walls and the dining roof, so no post stands in the courtyard; the rest of the courtyard has no roof ----- */
@@ -243,8 +243,8 @@ export function buildHouse(T, cfg = START) {
 
   /* ----- lights: small round ones in the ceilings, lanterns on the stone wall ----- */
   if (balcony) for (let z = ZR + 3.5; z < BZ - .75; z += 4.6) lamps.push([X0 - OV / 2, CE - .01, z]);
-  { const at = (x, ...zs) => { for (const z of zs) lamps.push([x, CE - .01, z]); }, x = TX + .5 + Math.max(1, (SW - 4.5) / 2), rows = khali ? [51.6, 58.8, 66, 73.2, 80.4] : [65, 72.5, 80]; for (const k of [.27, .73]) at(XI + hall * k, ...rows);
-    if (khali) at(x, 51.5, 57.5); at(x, 64.3, 70.7); at(x, 79.25); at((XI + XP) / 2, 87.5, 92.8); at((XP + .5 + HR - 4.5) / 2, 87.5, 92.8); at(PX + 5, 104); at(PX / 2 - 1.75, 104); }
+  { const at = (x, ...zs) => { for (const z of zs) lamps.push([x, CE - .01, z]); }; for (const k of [.27, .73]) at(XI + hall * k, 51.6, 58.8, 66, 73.2, 80.4);
+    at(HR - SW + (SW - 2.1) / 2, 52, 60); at(HR - SW + 3.5, 69.25, 79.25, 88, 93.5); at(MID, 87.8, 93); at(PX + 5, 104); at(PX / 2 - 1.75, 104); }
   for (const z of [47, 57.6, 67.3]) { trim('iron', .83, 6.1, z - .22, 1.16, 6.2, z + .22, { grain: 0 }); trim('iron', .83, 7.4, z - .22, 1.16, 7.5, z + .22, { grain: 0 }); trim('warm', .86, 6.2, z - .17, 1.11, 7.4, z + .17, { grain: 0 }); for (const q of [-.2, .16]) trim('iron', 1.1, 6.2, z + q, 1.14, 7.4, z + q + .04, { grain: 0 }); }
   for (let z = 37; z < 77; z += 5.2) trim('warm', .98, G - .02, z - .13, 1.2, G, z + .13, { grain: 0 });
 
