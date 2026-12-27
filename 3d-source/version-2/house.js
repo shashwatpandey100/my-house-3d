@@ -1,0 +1,155 @@
+/* Version 2 of the house, in feet. This one file is the only place with sizes: the 3D, the light calculation and the walking all read from here.
+   x = 0 is Nikhil's side, x = 39 Monu's side; z = 0 the road, growing to the back; y is height.
+   The house is one plain white block with nothing inside yet. Beside Nikhil lies an 8 ft lane for the cars, half of it under the later
+   balcony; at its end a door as wide as the lane opens into the courtyard with the L-shaped stairs. */
+export const G = .9, FL = 1.4, CE = 13.5, RT = 14, HIGH = 23;      // paving of the lane and the courtyard, floor of the house, ceiling, top of the roof, top of the brick walls and the glass over the stairs
+export const AXIS = 12, ROW = 48;                        // floor tiles are counted from here
+export const X0 = 8.75, X1 = 34.25, Z0 = 47.25, Z1 = 99.25, YARD = 77.75;      // outside of the house; YARD = where the courtyard begins
+export const TREE = [-3.4, 90.4];
+export const plan = () => ({ X: 0, M: 0, HR: 33.5 });
+/* the side towards the lane: pillars, between them a very big door, a very big window and a second very big door */
+export const PILLARS = [[47.25, 48.65], [56.95, 58.35], [66.65, 68.05], [76.35, 77.75]];
+export const ALBEDO = { white: [.84, .835, .82], roofwhite: [.8, .8, .78], teak: [.4, .22, .1], dark: [.085, .085, .08], stone: [.2, .2, .2], granite: [.04, .04, .042], marble: [.78, .77, .74], oxide: [.27, .29, .23], wash: [.62, .63, .62], plinth: [.3, .3, .3], frame: [.85, .85, .84], iron: [.03, .03, .03], steel: [.5, .5, .5], brass: [.5, .36, .15], tile: [.5, .17, .07], plank: [.42, .16, .07], pitwall: [.42, .43, .42], land: [.34, .33, .22], leaf: [.09, .15, .05], pave: [.52, .51, .47], pebble: [.6, .57, .5], outside: [.75, .74, .72], glass: [0, 0, 0], lamp: [.9, .9, .9], blockwall: [.5, .49, .46], slab: [.1, .107, .115], redbrick: [.33, .12, .075], chev: [.24, .24, .23], gravel: [.3, .3, .29], tread: [.36, .19, .08] };
+
+export function buildHouse(T) {
+  const panels = [], boxes = [], solids = [], loose = [], doors = [], lathes = [], tris = [], lamps = [];
+  const isRoof = o => o.roof ? 1 : 0;
+  const UV = [[2, 1], [0, 2], [0, 1]];
+  const panel = (mat, a, lo, hi, holes = [], o = {}) => { const p = { mat, a, lo, hi, holes, ...o }; if (!p.ghost) panels.push(p);
+    const [u, v] = UV[a], cuts = [...new Set([lo[u], hi[u], ...holes.flatMap(h => [h[0], h[1]])])].filter(c => c >= lo[u] && c <= hi[u]).sort((x, y) => x - y); let row = [];
+    for (let i = 0; i + 1 < cuts.length; i++) { const m = (cuts[i] + cuts[i + 1]) / 2; let free = [[lo[v], hi[v]]];
+      for (const h of holes) if (h[0] < m && h[1] > m) free = free.flatMap(([s, e]) => [[s, Math.min(e, h[2])], [Math.max(s, h[3]), e]].filter(([x, y]) => y > x + 1e-6));
+      for (const [s, e] of free) { const same = row.find(b => b.hi[u] === cuts[i] && b.lo[v] === s && b.hi[v] === e); if (same) { same.hi[u] = cuts[i + 1]; continue; }
+        const b = { lo: [...lo], hi: [...hi], p, mat, roof: isRoof(o) }; b.lo[u] = cuts[i]; b.hi[u] = cuts[i + 1]; b.lo[v] = s; b.hi[v] = e; row.push(b); } }
+    if (!o.thin) boxes.push(...row); if (!o.free) for (const b of row) solids.push({ x0: b.lo[0], y0: b.lo[1], z0: b.lo[2], x1: b.hi[0], y1: b.hi[1], z1: b.hi[2], roof: isRoof(o) }); return p; };
+  /* a plain block; small ones are detail: they stop nobody and throw no light back */
+  const block = (mat, x0, y0, z0, x1, y1, z1, o = {}) => { const d = [x1 - x0, y1 - y0, z1 - z0], a = d.indexOf(Math.min(...d)); return panel(mat, a, [x0, y0, z0], [x1, y1, z1], [], o); };
+  const trim = (mat, x0, y0, z0, x1, y1, z1, o = {}) => block(mat, x0, y0, z0, x1, y1, z1, { thin: 1, free: 1, detail: 1, grain: 1, ...o });
+
+  const B = FL - .012, up = { roof: 1 };
+  const floor = (mat, x0, z0, x1, z1, y = FL) => panel(mat, 1, [x0, y - .05, z0], [x1, y, z1], [], { sides: 0 });
+  function fit(alongX, x0, z0, x1, z1, s, e, lo, hi, kind, o) {
+    const t0 = alongX ? z0 : x0, t1 = alongX ? z1 : x1, mid = (t0 + t1) / 2;
+    const put = (fn, mat, a, b, y0, y1, c, d, q) => alongX ? fn(mat, a, y0, c, b, y1, d, q) : fn(mat, c, y0, a, d, y1, b, q);      // a..b along the wall, c..d through it
+    const F = 'teak';
+    /* windows after the bedroom photo: a deep teak frame in panels, upright black rods 5 inches apart (nobody fits between them), glass
+       behind the rods, and a low band of turned-wood uprights along the foot of the big ones. One kind for the whole house. */
+    if (kind === 'win') { const f = .26, k = .2, W = e - s, H = hi - lo, bays = Math.max(1, Math.round(W / 2.9)), post = .3, d = (W - 2 * f - (bays - 1) * post) / bays, band = H > 4.4 ? 1.05 : 0, inn = 1;
+      solids.push(alongX ? { x0: s, y0: lo, z0: t0, x1: e, y1: hi, z1: t1, roof: 0, pane: 1 } : { x0: t0, y0: lo, z0: s, x1: t1, y1: hi, z1: e, roof: 0, pane: 1 });      // nobody walks or looks round a corner through glass
+      const bar = (m, a, b, y0, y1, c, q, up) => put(trim, m, a, b, y0, y1, mid + c, mid + q, m === F ? { upright: up, tint: a } : { grain: 0 });
+      bar(F, s, s + f, lo, hi, -k, k, 1); bar(F, e - f, e, lo, hi, -k, k, 1); bar(F, s + f, e - f, lo, lo + f, -k, k); bar(F, s + f, e - f, hi - f, hi, -k, k);
+      if (H > 3) put(trim, F, s - .12, e + .12, lo - .1, lo + .02, t0 - .1, t1 + .1);      // sill, a little proud of the wall on both sides
+      for (let i = 0; i < bays; i++) { const a = s + f + i * (d + post), b = a + d, y0 = lo + f + band; if (i) bar(F, a - post, a, lo + f, hi - f, -k, k, 1);
+        put(trim, o.milk ? 'milk' : 'glass', a, b, lo + f, hi - f, mid - inn * .1 - .012, mid - inn * .1 + .012, { grain: 0 });
+        const n = Math.max(2, Math.round(d / .42)); for (let j = 1; j < n; j++) { const x = a + d * j / n; bar('iron', x - .022, x + .022, y0, hi - f, inn * .06 - .022, inn * .06 + .022); }
+        if (band) { bar(F, a, b, y0 - .2, y0, -.12, .16); const m = Math.round(d / .33); for (let j = 0; j < m; j++) { const x = a + d * (j + .5) / m; bar(F, x - .055, x + .055, lo + f, y0 - .2, inn * .05 - .05, inn * .05 + .05, 1); } } }
+      return; }
+    /* doors: frame, then the leaf, which the 3D swings open when somebody comes near */
+    const proud = .07, fr = (a, b, y0, y1, q) => put(trim, o.glass ? 'iron' : F, a, b, y0, y1, o.glass ? mid - .14 : t0 - proud, o.glass ? mid + .14 : t1 + proud, q);
+    const j = o.glass ? .13 : .3; fr(s, s + j, lo, hi, { upright: 1 }); fr(e - j, e, lo, hi, { upright: 1 }); fr(s + j, e - j, hi - j, hi); if (kind === 'arch') return;
+    let a = s + j, b = e - j;
+    /* the entrance: two tall teak leaves that open together */
+    if (kind === 'main') { const L = (b - a) / 2 - .012, H = hi - j - lo, n = 8, h = H / n; for (const [at, turn] of [[a, 1], [b, -1]]) { const leaf = [], p = (mat, x0, x1, y0, y1, c, d, k = {}) => leaf.push([mat, x0, y0, c, x1, y1, d, k]);
+        for (let i = 0; i < n; i++) p('teak', 0, L, i * h + (i ? .025 : 0), i * h + h, -.09, .09, { tint: i + (turn > 0 ? 0 : 5) }); p('granite', .01, L - .01, .01, H - .01, -.06, .06);
+        for (const [c, q, w] of [[-.27, -.2, -.09], [.2, .27, .09]]) { p('steel', L - .4, L - .32, 2, 6, c, q); for (const y of [2.4, 5.5]) p('steel', L - .39, L - .33, y, y + .08, Math.min(q, w), Math.max(c, w)); }
+        doors.push({ alongX, at, turn, mid: t1 - .1, side: 1, y: lo, leaf, L, wide: 1, cx: (a + b) / 2, cz: mid }); } return; }
+    if (kind === 'pair') { const L = (b - a) / 2 - .012, H = hi - j - lo, g = .3; for (const [at, turn] of [[a, 1], [b, -1]]) { const leaf = [], p = (mat, x0, x1, y0, y1, c, d, k = {}) => leaf.push([mat, x0, y0, c, x1, y1, d, k]);
+        p('teak', 0, g, 0, H, -.08, .08, { upright: 1, tint: 1 }); p('teak', L - g, L, 0, H, -.08, .08, { upright: 1, tint: 2 }); p('teak', g, L - g, 0, .55, -.08, .08, { tint: 3 }); p('teak', g, L - g, H - g, H, -.08, .08, { tint: 4 }); for (const y of [3.1, 6.6]) p('teak', g, L - g, y, y + .13, -.05, .05, { tint: y });
+        p('glass', g, L - g, .55, H - g, -.012, .012); for (const [c, q, w] of [[-.22, -.16, -.08], [.16, .22, .08]]) { p('iron', L - .2, L - .13, 3, 5.2, c, q, { grain: 0 }); for (const y of [3.2, 4.94]) p('iron', L - .19, L - .14, y, y + .06, Math.min(q, w), Math.max(c, w), { grain: 0 }); }
+        const side = o.into ?? 1; doors.push({ alongX, at, turn, mid: side > 0 ? t1 - .1 : t0 + .1, side, y: lo, leaf, L, wide: 1, cx: alongX ? (a + b) / 2 : mid, cz: alongX ? mid : (a + b) / 2 }); } return; }
+    const L = b - a, top = hi - j, th = .16, leaf = []; const piece = (mat, p, q, y0, y1, c = -th / 2, d = th / 2, k = {}) => leaf.push([mat, p, y0, c, q, y1, d, k]);
+    if (o.glass) { const g = .16, H = top - lo, cols = Math.ceil(L / .7), rows = 6; const p = (a, b, y0, y1, k) => piece('iron', a, b, y0, y1, -k, k, { grain: 0 }); p(0, g, 0, H, .07); p(L - g, L, 0, H, .07); p(g, L - g, 0, g * 1.6, .07); p(g, L - g, H - g, H, .07);
+      for (let i = 1; i < cols; i++) p(g + (L - 2 * g) * i / cols - .022, g + (L - 2 * g) * i / cols + .022, g, H - g, .035); for (let i = 1; i < rows; i++) p(g, L - g, H * i / rows - .022, H * i / rows + .022, .04);
+      piece('glass', g, L - g, g, H - g, -.012, .012); for (const c of [-.2, .16]) { piece('iron', L - .13, L - .06, 2.9, 4.3, c, c + .04, { grain: 0 }); } }
+    else if (kind === 'gate') { const n = 5, d = L / n, H = top - lo; for (let i = 0; i < n; i++) piece('teak', i * d + (i ? .018 : 0), i * d + d, 0, H, undefined, undefined, { upright: 1, tint: i }); piece('granite', .01, L - .01, .01, H - .01, -.05, .05);
+      for (const [c, q] of [[-.17, -.08], [.08, .17]]) { for (const y of [.35, 2.6, 4.9, H - .75]) { piece('teak', 0, L, y, y + .42, c, q, { tint: y }); const m = c < 0 ? c - .035 : q; for (let i = 0; i < n; i++) piece('brass', i * d + d / 2 - .05, i * d + d / 2 + .05, y + .16, y + .26, m, m + .035); }
+        const m = c < 0 ? c - .09 : q; piece('iron', L - .95, L - .02, 3.98, 4.12, m, m + .09); piece('iron', L - .4, L - .16, 3.62, 3.98, m, m + .09); piece('brass', L - .36, L - .2, 3.3, 3.6, m, m + .09); piece('brass', L - .46, L - .38, 2.05 + 1.1, 3.55, m, m + .09); } }
+    else { const n = Math.round(L / .55), d = L / n; for (let i = 0; i < n; i++) piece('teak', i * d + (i ? .018 : 0), i * d + d, 0, top - lo, undefined, undefined, { upright: 1, tint: i }); piece('granite', .01, L - .01, .01, top - lo - .01, -.05, .05);
+      for (const [c, q, w] of [[-.22, -.16, -.08], [.16, .22, .08]]) { piece('brass', L - .3, L - .24, 2.7, 4.3, c, q); for (const y of [2.9, 4.04]) piece('brass', L - .295, L - .245, y, y + .06, Math.min(q, w), Math.max(c, w)); } }
+    const hinge = o.hinge ?? 0, side = o.into ?? 1; doors.push({ alongX, at: hinge ? b : a, turn: hinge ? -1 : 1, mid: side > 0 ? t1 - .1 : t0 + .1, side, y: lo, leaf, L, cx: alongX ? (a + b) / 2 : mid, cz: alongX ? mid : (a + b) / 2 }); }
+
+
+  const guard = (x0, z0, x1, z1, b = RT, y = b + 2.6) => { block('white', x0, b, z0, x1, y, z1, up); trim('frame', x0 - .06, y, z0 - .06, x1 + .06, y + .12, z1 + .06, up); solids.push({ x0, y0: b, z0, x1, y1: b + 6.5, z1, roof: 1 }); };      // nobody can jump off the roof
+  const lip = (x0, z0, x1, z1, y0, y1) => { const h = y1 - y0; for (const [k, a, b] of [[0, 0, .62], [.1, .62, 1]]) { const f = (x, z, X, Z) => block('white', x, y0 + a * h, z, X, y0 + b * h, Z, { ...up, thin: 1, free: 1 }); const alongX = x1 - x0 > z1 - z0; alongX ? f(x0 - k, z0 - k, x1 + k, z1 + k) : f(x0 - k, z0, x1 + k, z1); } };
+
+  /* ----- ground: dark slabs from the road through the lane into the courtyard, a strip of pebbles along Nikhil's wall ----- */
+  const base = (mat, x0, z0, x1, z1, y, holes = []) => panel(mat, 1, [x0, 0, z0], [x1, y, z1], holes, { sides: 0, coarse: 1.6, grain: 0 });
+  base('slab', 2.9, .15, 13.4, 23, .15); 
+  loose.push({ mat: 'slab', ramp: [2.9, X0, 23, 33, .15, G] }); for (let i = 0; i < 12; i++) solids.push({ x0: 2.9, y0: 0, z0: 23 + i * 10 / 12, x1: X0, y1: .15 + (G - .15) * (i + 1) / 12, z1: 33, roof: 0 });
+  base('gravel', .75, 34.3, 1.35, 77, G - .02); base('slab', 1.35, 33, X0, 77, G); base('slab', .75, 77, X0, YARD, G);
+  const [tx, tz] = TREE, C = 5.5; base('slab', -17.75, YARD, X0, Z1, G, [[tx - C, tx + C, tz - C, tz + C]]); base('chev', tx - C, tz - C, tx + C, tz + C, G); base('slab', -17.75, Z1, -4, 108.75, G);
+  block('plinth', X0, 0, 33, X0 + .3, G + .08, Z0, { coarse: 3 });                           // low edge between the lane and the front garden
+
+  /* ----- the block of the house: empty inside, white, floor and ceiling only ----- */
+  panel('plinth', 1, [X0, 0, Z0], [X1, B, Z1], [], { top: 'granite' }); floor('dark', 9.5, 48, 33.5, 98.5);
+  const wall = (x0, z0, x1, z1, open = [], y0 = B, y1 = CE) => { const alongX = x1 - x0 > z1 - z0; panel('white', alongX ? 2 : 0, [x0, y0, z0], [x1, y1, z1], open.map(([s, e, lo, hi]) => [s, e, lo ? FL + lo : y0, FL + hi])); for (const [s, e, lo, hi, kind, o = {}] of open) fit(alongX, x0, z0, x1, z1, s, e, FL + lo, FL + hi, kind, o); };
+  wall(X0, Z0, X1, 48); wall(33.5, 48, X1, 98.5); wall(X0, 98.5, X1, Z1, [[9.6, 12.1, 0, 8.5, 'arch']]);
+  const P = PILLARS; wall(X0, 48, 9.5, 98.5, [[P[0][1], P[1][0], 0, 10.6, 'pair'], [P[1][1], P[2][0], 2, 10.6, 'win'], [P[2][1], P[3][0], 0, 10.6, 'pair'], [83, 87.2, 0, 9, 'door', { into: 1, hinge: 1 }], [89.8, 97, 2.6, 9, 'win']]);
+  for (const [a, b] of P.slice(0, 3)) block('white', 8.15, G, a, X0, CE, b);
+  /* one step up along the lane; in front of the courtyard door and under the dining roof the same */
+  block('stone', X0, B, 48.65, 9.5, FL, 56.95, { sides: 0 }); block('stone', X0, B, 68.05, 9.5, FL, 76.35, { sides: 0 }); 
+  /* dining place: a roof on two pillars in the inner corner, open to the courtyard on two sides */
+  panel('plinth', 1, [-4, 0, Z1], [12.25, B, 108.75], [], { top: 'granite' }); floor('dark', -3.8, Z1, 12.2, 108.7);
+  for (const z of [99.25, 107.35]) block('white', -4, FL, z, -2.7, CE, z + 1.35);
+  panel('white', 0, [12.2, B, Z1], [12.25, CE, 108.75], [], { free: 1 }); panel('white', 2, [-2.7, B, 108.7], [12.2, CE, 108.75], [], { free: 1 });
+
+  /* ----- roofs: over the house, 4 ft over the lane (the later balcony), over the dining place, and the bridge from the stairs ----- */
+  const slab = (x0, z0, x1, z1, o = {}) => panel('white', 1, [x0, CE, z0], [x1, RT, z1], [], { ...up, top: 'roofwhite', ...o });
+  slab(X0, 46.5, X1, Z1); slab(4.75, 46.5, X0, YARD); slab(-4.5, 98.75, X0, Z1); slab(-4.5, Z1, 12.25, 108.75); slab(-1.4, YARD, X0, 81.75);
+  const edge = (x0, z0, x1, z1) => block('iron', x0, CE - .12, z0, x1, RT + .1, z1, { ...up, free: 1, thin: 1 });      // slim black metal edge, as in the photo of the covered lane
+  edge(4.6, 46.35, 4.75, YARD); edge(4.75, 46.35, X1 + .15, 46.5); edge(X1, 46.5, X1 + .15, Z1); edge(-4.65, 98.6, X0, 98.75); edge(-4.65, 98.75, -4.5, 108.75); edge(-1.4, 81.75, X0, 81.9);
+
+  /* ----- our own walls, faced on our side: grey stone blocks along the lane, long red bricks round the courtyard ----- */
+  panel('blockwall', 0, [.75, G - .3, 34.3], [.83, 12.85, 77], [], { free: 1, grain: 0 });
+  const gate = [.8, X0 - .05, B - .5, G + 10.3];
+  panel('blockwall', 2, [.75, 0, 77], [X0, CE, 77.4], [[gate[0], gate[1], 0, gate[3]]], { grain: 0 }); panel('redbrick', 2, [.75, 0, 77.4], [X0, CE, YARD], [[gate[0], gate[1], 0, gate[3]]], { grain: 0 });
+  fit(true, .75, 77, X0, YARD, gate[0], gate[1], G, gate[3], 'main', {});
+  const mass = (x0, z0, x1, z1, y, y0 = 0) => block('white', x0, y0, z0, x1, y, z1, { coarse: 2.5 });
+  mass(-18.5, 77, .75, 77.7, HIGH); mass(-18.5, 77.7, -17.8, Z1, HIGH); mass(-18.5, Z1, -17.8, 109.5, 15); mass(-17.8, 108.8, 12.25, 109.5, 15);
+  panel('redbrick', 2, [-17.8, G - .3, 77.7], [.75, HIGH, YARD], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, YARD], [-17.75, HIGH, Z1], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, Z1], [-17.75, 15, 108.8], [], { free: 1, grain: 0 }); panel('redbrick', 2, [-17.75, G - .3, 108.75], [-4, 15, 108.8], [], { free: 1, grain: 0 });
+  for (const [a, c, b, e, y] of [[-18.56, 76.94, .81, 77.81, HIGH], [-18.56, 77.81, -17.69, 99.31, HIGH], [-18.56, 99.31, -17.69, 109.56, 15], [-17.69, 108.69, 12.25, 109.56, 15]]) block('plinth', a, y, c, b, y + .16, e, { free: 1, thin: 1, coarse: 3 });
+
+  /* ----- L-shaped stairs of 23 steps, 6.8 inches each: up along Golu's wall, turn in the corner, on along the wall behind Nikhil, and a bridge to the balcony.
+     Open teak steps on black steel; the lowest step is a stone block ----- */
+  const N = 23, r = (RT - G) / N, go = .95, SX = -13.75, S0 = 89.35, S1 = 81.75, th = .17, y = i => G + r * i, step = { detail: 1, grain: 1, nose: 1 };
+  block('stone', -17.75, G, 88.1, -13.2, y(1), 90.9, { coarse: 2 });
+  for (let i = 1; i < 8; i++) block('teak', -17.6, y(i + 1) - th, S0 - .95 * (i + 1) - .06, SX - .1, y(i + 1), S0 - .95 * i, step);
+  block('teak', -17.7, y(9) - th, YARD + .05, SX, y(9), S1, { detail: 1, grain: 1 });
+  for (let j = 0; j < 13; j++) block('teak', SX + j * go, y(10 + j) - th, YARD + .15, SX + (j + 1) * go + .06, y(10 + j), S1 - .1, step);
+  const beam = (a, b, w = .17, h = .62) => loose.push({ mat: 'iron', bar: [a, b, w, h] }), post = (x, z, y0, y1, w = .2) => block('iron', x - w / 2, y0, z - w / 2, x + w / 2, y1, z + w / 2, { detail: 1, grain: 0 });
+  for (const x of [-17.2, -14.3]) beam([x, y(1) + .02, S0 - 1.1], [x, y(9) - th - .33, S1 + .1]); for (const z of [YARD + .55, S1 - .6]) beam([SX - .3, y(9) - th - .33, z], [-1.4, y(23) - .52, z]);
+  for (const [a, b] of [[[-17.6, y(9) - th - .31, S1 - .1], [SX, y(9) - th - .31, S1 - .1]], [[SX - .1, y(9) - th - .31, YARD + .1], [SX - .1, y(9) - th - .31, S1]], [[-17.6, y(9) - th - .31, YARD + .7], [SX, y(9) - th - .31, YARD + .7]]]) beam(a, b, .15, .6);
+  /* railing: thin black uprights, teak handrail. Seen from the courtyard it follows the steps on the open side */
+  const H = 3, hand = (a, b) => loose.push({ mat: 'teak', bar: [a, b, .2, .13] }), bal = (x, z, y0, y1) => trim('iron', x - .028, y0, z - .028, x + .028, y1, z + .028, { upright: 1, grain: 0 });
+  const stop = (x0, y0, z0, x1, y1, z1, roof = 0) => solids.push({ x0, y0, z0, x1, y1, z1, roof, pane: 1 });
+  { const x = SX - .22, f = z => y(1) + (S0 - z) / go * r; for (let z = S0 - .15; z > S1 + .1; z -= .32) bal(x, z, f(z) - .1, f(z) + H - .05); hand([x, f(S0 + .2) + H, S0 + .2], [x, f(S1) + H, S1 - .05]); post(x, S0 - .05, y(1), f(S0) + H, .11); for (let i = 0; i < 8; i++) stop(SX - .3, y(i + 1) - .8, S0 - .95 * (i + 1), SX - .1, y(i + 1) + 6, S0 - .95 * i); }
+  { const z = S1 - .2, f = x => y(9) + r + (x - SX) / go * r; for (let x = SX + .15; x < -1.45; x += .32) bal(x, z, f(x) - .2, f(x) + H - .05); hand([SX - .28, y(9) + H + .35, z], [-1.4, y(23) + H, z]); hand([SX - .22, f(SX) - r + H - .05, S1 + .05], [SX - .22, y(9) + H + .35, S1 - .3]); post(SX - .2, S1 - .2, G, y(9) + H + .3, .16); for (let j = 0; j < 13; j++) stop(SX + j * go, y(10 + j) - .8, S1 - .3, SX + (j + 1) * go, y(10 + j) + 6, S1 - .1); }
+  /* level railing on the bridge and along the balcony */
+  const rail = (x0, z0, x1, z1) => { const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, q = { ...up, grain: 0 }, n = Math.round(L / .36), m = Math.max(1, Math.round(L / 5)); for (let i = 1; i < n; i++) { const t = L * i / n, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .024, RT + .1, z - .024, x + .024, RT + H - .05, z + .024, q); }
+    for (let i = 0; i <= m; i++) { const t = L * i / m, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .065, RT, z - .065, x + .065, RT + H, z + .065, q); } const w = .09; ax ? trim('teak', x0, RT + H, z0 - w, x1, RT + H + .12, z0 + w, up) : trim('teak', x0 - w, RT + H, z0, x0 + w, RT + H + .12, z1, up);
+    stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + 6.5, Math.max(z0, z1) + .1, 1); };
+  rail(-1.4, S1 - .2, X0, S1 - .2); rail(4.9, 46.65, 4.9, 77.6); rail(4.9, 46.65, X0 + .1, 46.65); rail(.8, YARD + .1, 4.9, YARD + .1);
+  /* low white wall round the roof, open where the bridge and the balcony meet it */
+  guard(X0, 46.9, X1, 47.3); guard(X1 - .4, 47.3, X1, Z1); guard(12.25, Z1 - .4, X1 - .4, Z1); guard(X0, S1, X0 + .4, 98.75); guard(-4.4, 98.85, X0, 99.25); guard(-4.4, 99.25, -4, 108.7); guard(-4, 108.35, 12.2, 108.75); guard(11.8, Z1 - .4, 12.25, 108.35);
+
+  /* ----- glass over the stairs: black steel with teak slats under clear glass, so the sun draws stripes on the brick; the rest of the courtyard has no roof ----- */
+  const W = 5.6, ex = -17.75 + W, ez = YARD + W, zE = 92, xE = .75, k = { ...up, detail: 1, grain: 0 };
+  const strip = (x0, z0, x1, z1, alongX) => { trim('glass', x0, HIGH - .06, z0, x1, HIGH, z1, { ...up, grain: 0 }); const L = alongX ? x1 - x0 : z1 - z0, n = Math.round(L / .92); for (let i = 1; i < n; i++) { const t = L * i / n; alongX ? block('teak', x0 + t - .07, HIGH - .62, z0, x0 + t + .07, HIGH - .08, z1, { ...up, detail: 1, grain: 1, free: 1 }) : block('teak', x0, HIGH - .62, z0 + t - .07, x1, HIGH - .08, z0 + t + .07, { ...up, detail: 1, grain: 1, free: 1 }); } };
+  strip(-17.7, ez, ex, zE, false); strip(-17.7, YARD, xE, ez, true);
+  for (const [a, c, b, e] of [[ex - .1, ez - .1, ex + .1, zE], [-17.75, zE - .1, ex + .1, zE + .1], [ex - .1, ez - .1, xE + .1, ez + .1], [xE - .1, YARD, xE + .1, ez - .1]]) block('iron', a, HIGH - .75, c, b, HIGH + .04, e, { ...k, free: 1 });
+  for (const [x, z] of [[ex, zE], [ex, ez], [xE - .02, ez]]) { block('iron', x - .11, G, z - .11, x + .11, HIGH - .7, z + .11, { detail: 1, grain: 0 }); }
+
+  /* ----- planting bed under the upper stairs, and round the tree ----- */
+  block('granite', -13.2, G, 80.55, -1.5, G + .55, 80.75, { detail: 1 }); block('granite', -1.7, G, YARD, -1.5, G + .55, 80.55, { detail: 1 }); block('granite', -13.2, G, YARD, -13, G + .55, 80.55, { detail: 1 }); solids.push({ x0: -13.2, y0: G, z0: YARD, x1: -1.5, y1: 3.6, z1: 80.75, roof: 0, pane: 1 });
+
+  /* ----- lights: small round ones in the ceilings, lanterns on the stone wall ----- */
+  for (let z = 50; z < 77; z += 4.6) lamps.push([6.75, CE - .01, z]); for (const x of [13.5, 21.5, 29.5]) for (let z = 52; z < 98; z += 8.4) lamps.push([x, CE - .01, z]); for (const x of [0, 6]) lamps.push([x, CE - .01, 104]);
+  for (const z of [47, 57.6, 67.3]) { trim('iron', .83, 6.1, z - .22, 1.16, 6.2, z + .22, { grain: 0 }); trim('iron', .83, 7.4, z - .22, 1.16, 7.5, z + .22, { grain: 0 }); trim('warm', .86, 6.2, z - .17, 1.11, 7.4, z + .17, { grain: 0 }); for (const q of [-.2, .16]) trim('iron', 1.1, 6.2, z + q, 1.14, 7.4, z + q + .04, { grain: 0 }); }
+  for (let z = 37; z < 77; z += 5.2) trim('warm', .98, G - .02, z - .13, 1.2, G, z + .13, { grain: 0 });
+
+  /* things around the house that block or throw light, only for the light calculation */
+  const env = [[0, 34.3, .75, 77, 12.85], [38.25, 34, 39, 99.25, 7], [12.25, 99.25, 13, 108.75, 15], [13, 99.25, 39, 100, 15], [-20, 36, -.3, 76.5, 12.5], [14, 101, 45, 130, 12], [-45, 78, -19, 112, 12]];
+  const ground = [[-60, -60, 90, 0, 'land'], [13.4, 0, 39, 33, 'land'], [.75, 0, 2.9, 33, 'land'], [9.05, 23, 13.4, 33, 'land'], [9.05, 33, 38.25, 47.25, 'land'], [34.25, 47.25, 38.25, 99.25, 'pave'], [39, 0, 90, 99, 'land']];
+  const cast = [...env.map(([x0, z0, x1, z1, h, mat = 'outside']) => ({ lo: [x0, 0, z0], hi: [x1, h, z1], mat })), ...ground.map(([x0, z0, x1, z1, mat]) => ({ lo: [x0, -1, z0], hi: [x1, .02, z1], mat, flat: 1 }))];
+  return { panels, boxes, solids, loose, doors, lathes, lamps, cast, tris, UV };
+}
