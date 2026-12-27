@@ -70,7 +70,7 @@ export function makeDaytime({ scene, dir, sun, hemi, rooms, night, changed, rele
 /* Small lamps sunk in the ground that throw warm light up the walls, and thin light strips under the edges, as in the photo. The lamps do not
    use real light sources: every lit surface works out for itself how much of each cone of light reaches it.
    spots: [x, y, z, group, wide cone]; strips: [x0, y, z0, x1, z1, group]; group 1 = only with the lane beside Monu, 2 = only with the 10 ft lane */
-function gardenLights({ spots, strips, parent, span = [] }) {
+function gardenLights({ spots, strips, parent, span = [], glow = null }) {
   const on = { x: 0, y: 0 };            // handed to every material by reference: x = strength, y = which form of the house
   for (const m of [T.ShaderLib.standard, T.ShaderLib.physical]) m.uniforms.uUp = { value: on };
   /* The ground is cut into small squares, and each square keeps a list of the lamps that can reach it. A point on the screen then
@@ -87,18 +87,20 @@ function gardenLights({ spots, strips, parent, span = [] }) {
   T.ShaderChunk.lights_physical_pars_fragment += `
     uniform vec2 uUp; uniform sampler2D uSpots;
     float upLight(vec3 p, vec3 nn) {
-      ivec2 c = ivec2(floor((p.xz - vec2(${x0}., ${z0}.)) / ${CELL}.)); float sum = 0.;
+      ivec2 c = ivec2(floor((p.xz - vec2(${x0}., ${z0}.)) / ${CELL}.)); float sum = 0.; if (p.z < .04 || p.x < .04 || p.x > 38.96) return sum;      // the outside of the garden walls stays dark
       if (c.x < 0 || c.y < 0 || c.x >= ${nx} || c.y >= ${nz}) return sum;
       for (int i = 0; i < ${K}; i++) { vec4 lamp = texelFetch(uSpots, ivec2(c.x * ${K} + i, c.y), 0); if (lamp.w < 0.) break;
         vec3 d = p - lamp.xyz; float across = dot(d.xz, d.xz);
         if (d.y < -.15 || d.y > 13. || across > 20.) continue;
         float dim = floor(lamp.w / 100. + .01), rest = lamp.w - 100. * dim, soft = floor(rest / 10. + .01), group = rest - 10. * soft; if (group > .5 && abs(group - 1. - uUp.y) > .5) continue;
         float h = max(d.y, 0.), r = .34 + h * (.2 + .22 * soft);
-        sum += (1. - .6 * dim) * exp(-across / (r * r)) * smoothstep(-.1, .55, h) * exp(-h / 3.6) * mix(step(0., dot(nn, -d)), .5, soft);      // the cone going up; the back of a wall stays dark
+        sum += (1. - .6 * dim) * exp(-across / (r * r)) * smoothstep(-.1, .55, h) * exp(-h / 3.6) * mix(step(0., dot(nn, -d)) * step(-.6, dot(nn.xz, normalize(-d.xz + 1e-4))), .5, soft);      // the cone going up; the back of a wall stays dark
         if (nn.y > .7 && h < .25) sum += .22 * exp(-across / .55); }                                                  // a little light on the ground round the lamp
-      return sum; }`;
+      return sum; }
+    /* one hanging lamp, the one in the mandir: soft light round it */
+    float hanging(vec3 p, vec3 nn) { ${glow ? `vec3 d = vec3(${glow.map(v => v.toFixed(2)).join()}) - p; float q = dot(d, d); return q > 40. ? 0. : 1.1 * (.12 + max(0., dot(nn, normalize(d)))) * exp(-q / 9.) * (1. - q / 40.) * (1. - q / 40.);` : 'return 0.;'} }`;
   T.ShaderChunk.lights_fragment_end = `#ifdef STANDARD
-    if (uUp.x > 0.) irradiance += vec3(1., .62, .27) * uUp.x * upLight((vec4(geometryPosition, 0.) * viewMatrix).xyz + cameraPosition, normalize((vec4(geometryNormal, 0.) * viewMatrix).xyz));
+    if (uUp.x > 0.) irradiance += vec3(1., .62, .27) * uUp.x * (upLight((vec4(geometryPosition, 0.) * viewMatrix).xyz + cameraPosition, normalize((vec4(geometryNormal, 0.) * viewMatrix).xyz)) + hanging((vec4(geometryPosition, 0.) * viewMatrix).xyz + cameraPosition, normalize((vec4(geometryNormal, 0.) * viewMatrix).xyz)));
   #endif
   ` + T.ShaderChunk.lights_fragment_end;
 

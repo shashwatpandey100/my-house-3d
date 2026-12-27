@@ -2,8 +2,8 @@
    every corner (bake.mjs), and once in the page, where those stored light values are put on the same corners. */
 import { buildHouse, plan, FL, RT, AXIS, ROW } from './house.js';
 
-export function houseMeshes(T, few = false, wide = false) {
-  const H = buildHouse(T, wide), { X, HR } = plan(wide), sets = new Map(), grids = [], { UV } = H;
+export function houseMeshes(T, few = false, cfg = undefined) {
+  const H = buildHouse(T, cfg), { X, HR } = plan(cfg), sets = new Map(), grids = [], { UV } = H;
   let seed = 4711; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
   const set = k => { if (!sets.has(k)) sets.set(k, { key: k, pos: [], nrm: [], uv: [], shade: [], smp: [], idx: [] }); return sets.get(k); };
   const vert = (S, p, n, uv, shade, at) => { S.pos.push(p[0], p[1], p[2]); S.nrm.push(n[0], n[1], n[2]); S.uv.push(uv[0], uv[1]); S.shade.push(shade); S.smp.push(at[0], at[1], at[2]); return S.pos.length / 3 - 1; };
@@ -48,7 +48,8 @@ export function houseMeshes(T, few = false, wide = false) {
     for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < seg; k++) { const a = base + i * (seg + 1) + k, b = a + seg + 1; S.idx.push(a, b, b + 1, a, b + 1, a + 1); } }
   const slopeN = S => unit([S.down[0] * .7, 1, S.down[1] * .7]);
   for (const l of H.loose) { const S = key(l);
-    if (l.bar) bar(S, l.bar[0], l.bar[1], l.bar[2], l.bar[3] ?? l.bar[2]);
+    if (l.ramp) { const [x0, x1, z0, z1, ya, yb] = l.ramp, n = [0, 1, 0], nx = 5, nz = 8, P = (i, j) => [x0 + (x1 - x0) * i / nx, ya + (yb - ya) * j / nz, z0 + (z1 - z0) * j / nz]; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)]; quad(S, q, n, q.map(p => [p[0], p[2]]), 1); } }
+    else if (l.bar) bar(S, l.bar[0], l.bar[1], l.bar[2], l.bar[3] ?? l.bar[2]);
     else if (l.slope && l.mat === 'plank') { const Q = l.slope, n = slopeN(Q).map(x => -x); for (let d = 0; d < 5; d++) { const N = Math.ceil((Q.len - 2 * d) / 1.25); for (let i = 0; i < N; i++) { const s = (D, t) => D + (Q.len - 2 * D) * t; quad(S, [Q.at(s(d, i / N), d, -.07), Q.at(s(d, (i + 1) / N), d, -.07), Q.at(s(d + 1, (i + 1) / N), d + 1, -.07), Q.at(s(d + 1, i / N), d + 1, -.07)], n, [[s(d, i / N), d], [s(d, (i + 1) / N), d], [s(d + 1, (i + 1) / N), d + 1], [s(d + 1, i / N), d + 1]], 1); } } }
     else if (l.mat === 'fret') { const Q = l.slope, n = [Q.down[0], 0, Q.down[1]], a = 5, b = Q.len - 5, N = Math.round((b - a) / .42), w = (b - a) / N; for (let i = 0; i < N; i++) { const s = a + i * w, P = (x, y) => Q.at(s + x * w, 5.06, -.36 - y); for (const sg of [1, -1]) { const nn = n.map(x => x * sg);
         quad(S, [P(.04, 0), P(.96, 0), P(.8, .13), P(.2, .13)], nn, [[0, 0], [1, 0], [1, 1], [0, 1]], 1); quad(S, [P(.38, .13), P(.62, .13), P(.62, .19), P(.38, .19)], nn, [[0, 0], [1, 0], [1, 1], [0, 1]], 1); quad(S, [P(.5, .15), P(.7, .25), P(.5, .4), P(.3, .25)], nn, [[0, 0], [1, 0], [1, 1], [0, 1]], 1); } } }
@@ -61,8 +62,7 @@ export function houseMeshes(T, few = false, wide = false) {
 
   /* brass dots where four floor tiles meet (2 ft tiles, lined up with the main door) */
   { const disc = (x, y, z, r, seg, n, S = set('brass')) => { const c = vert(S, [x, y, z], n, [x, z], 1, [x, y + .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + r * Math.cos(a), y, z + r * Math.sin(a)], n, [x, z], 1, [x, y + .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + (i + 1) % seg, c + 1 + i); };
-    for (const [x0, z0, x1, z1] of [[7.5, ROW, HR, 83.75], [22.5 + X, 58, 31.5 + X, 73]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]);
-    if (wide === 2) for (const [x0, z0, x1, z1] of [[7.5, ROW, 22.75, 83.75], [23.25, ROW, 32.25, 73]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, RT + .026, z, .1, 10, [0, 1, 0], set('brass^')); }
+    for (const [x0, z0, x1, z1] of H.dots) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 + .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]); }
   { for (const [x, y, z, r] of H.lamps) { const S = set(r ? 'lamp^' : 'lamp'); const seg = 14, c = vert(S, [x, y, z], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + .2 * Math.cos(a), y, z + .2 * Math.sin(a)], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + i, c + 1 + (i + 1) % seg); } }
 
   /* door leaves: in their own places, because they turn */
