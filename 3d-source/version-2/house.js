@@ -10,7 +10,7 @@ export const TREE = [-4.5, 88];
 /* The sizes come from the two sliders and the balcony tick. L = the lane beside Nikhil, R = the lane beside Monu (both measured from the boundary wall to the house),
    B = the balcony over Nikhil's lane, always 3 ft. X0 and X1 = the outside of the house, OV = width of the balcony, HR = inner side of the wall towards Monu,
    W = width of the house, MID = its middle, D = width of the front door, way = the hall needs a short roofed way to reach the dining place, WX = where that way starts. */
-export const START = { L: 10, R: 0, B: 1, C: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
+export const START = { L: 8, R: 0, B: 1, C: 1 }, LIMIT = { L: [4, 12], R: [0, 10] };
 export const plan = ({ L, R, B, C = 0 } = START) => { const X0 = .75 + L, X1 = 38.25 - R, W = X1 - X0, MID = (X0 + X1) / 2, D = Math.max(4.5, Math.min(8, W * 8 / 25.5)), way = X0 > 9.2;
   return { L, R, B, C, X: 0, M: 0, X0, X1, OV: B ? 3 : 0, HR: X1 - .75, W, MID, D, way, WX: way ? Math.min(X0 - 3, 8.5) : X0, E: Math.max(X0, Math.min(13.4, MID - D / 2 - 1.6)) }; };      // E = edge of the car space in front of the house: full width up to the verandah, unless the steps are in the way
 /* the one big glass in the roof, along Monu's wall, only when there is no lane beside Monu (later the rooms below will divide it) */
