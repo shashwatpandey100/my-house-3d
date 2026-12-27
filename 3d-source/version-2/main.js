@@ -179,7 +179,7 @@ seed = 770346755;                      // keeps the shed, poles and trees exactl
 
 /* ---------- building blocks ---------- */
 const group = n => { const g = new T.Group(); g.name = n; scene.add(g); return g; };
-const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), bamboo = group('bamboo'), grey = group('grey'), roof = new T.Group();      // mine = my house; grey = the old cement wall and other things my house replaces
+const world = group('world'), trees = group('trees'), names = group('names'), sizes = group('sizes'), monuNow = group('monuNow'), monuLater = group('monuLater'), shed = group('shed'), mine = group('mine'), grey = group('grey'), roof = new T.Group();      // mine = my house; grey = the old cement wall and other things my house replaces
 grey.visible = false; mine.add(roof);
 monuLater.visible = false;
 
@@ -343,7 +343,7 @@ let leaf; const trunks = [];
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; leaf = new T.MeshStandardMaterial({ map: t, alphaTest: .45, side: T.DoubleSide, roughness: 1 }); }
 
 own(733, () => buildGarden({ T, R, trees, leaf }));
-let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, screen: bamboo, roof, load }); });
+let rooms; own(5151, () => { rooms = buildMyHouse({ T, R, box, paint, plain, parent: mine, roof, load }); });
 
 /* ---------- Monu's old shed, built from the photos: open front, bent tin roof, brick pillars, firewood ---------- */
 into = shed;
@@ -440,7 +440,7 @@ $('#total').textContent = Math.round(area(LAND)).toLocaleString('en-IN'); $('#bu
 /* ---------- walking: everything you can bump into or step on ---------- */
 const solids = [];
 { const b = new T.Box3(), add = (x0, y0, z0, x1, y1, z1, on) => solids.push({ x0, y0, z0, x1, y1, z1, on }); scene.updateMatrixWorld(true);
-  for (const g of [world, monuNow, monuLater, mine, bamboo, grey]) g.traverse(m => {
+  for (const g of [world, monuNow, monuLater, mine, grey]) g.traverse(m => {
     if (!m.isMesh || m.isInstancedMesh || !['BoxGeometry', 'CylinderGeometry', 'ConeGeometry', 'ExtrudeGeometry'].includes(m.geometry.type) || (m.geometry.parameters.radiusTop || 1) < .05) return;   // wires do not stop you
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
@@ -510,7 +510,7 @@ const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').ch
 for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
 $('#sB').onchange = $('#sC').onchange = () => resize(sliders()); showSize();
 const LAYERS = { sizes, names, trees, shed, mine };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -596,7 +596,7 @@ function size() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(full()); sharp.reset(); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   if (view) go(view, true); draw();
 }
-const joined = join(T, [world, trees, monuNow, monuLater, shed, bamboo, grey]);
+const joined = join(T, [world, trees, monuNow, monuLater, shed, grey]);
 /* the house is drawn before the ground and the plants, so whatever it hides costs nothing */
 for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh && !m.material.transparent) m.renderOrder = m.isInstancedMesh ? 2 : [M.paddy, M.soil, M.village, M.myLand].includes(m.material) ? 3 : 1; });
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */

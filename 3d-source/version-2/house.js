@@ -94,8 +94,8 @@ export function buildHouse(T, cfg = START) {
 
   /* ----- ground: dark slabs from the road through the lane into the courtyard, a strip of pebbles along Nikhil's wall ----- */
   const base = (mat, x0, z0, x1, z1, y, holes = []) => panel(mat, 1, [x0, 0, z0], [x1, y, z1], holes, { sides: 0, coarse: 1.6, grain: 0 });
-  base('slab', 2.9, .15, 13.4, 23, .15); 
-  loose.push({ mat: 'slab', ramp: [2.9, E, 23, 33, .15, G] }); for (let i = 0; i < 12; i++) solids.push({ x0: 2.9, y0: 0, z0: 23 + i * 10 / 12, x1: E, y1: .15 + (G - .15) * (i + 1) / 12, z1: 33, roof: 0 });
+  base('slab', .75, .15, 13.4, 23, .15); 
+  loose.push({ mat: 'slab', ramp: [.75, E, 23, 33, .15, G] }); for (let i = 0; i < 12; i++) solids.push({ x0: .75, y0: 0, z0: 23 + i * 10 / 12, x1: E, y1: .15 + (G - .15) * (i + 1) / 12, z1: 33, roof: 0 });
   base('gravel', .75, 34.3, 1.35, 77, G - .02); base('slab', 1.35, 33, X0, 77, G); if (E > X0 + .01) base('slab', X0, 33, E, PO, G); base('slab', .75, 77, X0, YARD, G);
   const [tx, tz] = TREE, C = 5.5; base('slab', -17.75, YARD, X0, Z1, G, [[tx - C, tx + C, tz - C, tz + C]]); base('chev', tx - C, tz - C, tx + C, tz + C, G); base('slab', -17.75, Z1, -4, 108.75, G);
   block('plinth', E, 0, 33, E + .3, G + .08, PO, { coarse: 3 });                           // low edge between the lane and the front garden
