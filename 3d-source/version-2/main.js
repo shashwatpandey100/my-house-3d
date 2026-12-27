@@ -450,7 +450,7 @@ houseSolids();
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], entry: [[21.6, EYE, 27], [21.6, 6.4, 51]], lane: [[4.2, G + EYE, 53.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[18.5, FL + EYE, 55], [18.5, 6.4, 84]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], entry: [[21.6, EYE, 29], [21.6, 6.4, 53]], lane: [[4.2, G + EYE, 53.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[18.5, FL + EYE, 57], [18.5, 6.4, 84]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
 const STAND = ['entry', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 pending++; const man = makePerson({ T, scene, shadow: false, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
@@ -460,7 +460,7 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0; const HEAD = 5.9;
-const START = { entry: [21.6, 34, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [18.5, 60, 0], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
+const START = { entry: [21.6, 36, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [18.5, 62, 0], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };

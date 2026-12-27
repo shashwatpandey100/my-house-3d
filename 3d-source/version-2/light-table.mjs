@@ -13,7 +13,7 @@ for (let n = part; n < sizes.length; n += parts) { const cfg = sizes[n]; if (pro
   const zero = new Float32Array(NV * 3); let EA = zero, EB = zero;
   for (let p = 0; p < 2; p++) [EA, EB] = two(ask({ job: 'bounce', from: 0, to: NV, EA, EB, DS: zero, DL: zero }).data);
   const { XI, HR, SX } = plan(cfg), P = [], N = [], side = [], room = (k, x0, x1, z0, z1) => { const n = Math.max(3, Math.round((x1 - x0) / 1.2)), m = Math.round((z1 - z0) / 1.4); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { P.push(x0 + (i + .5) * (x1 - x0) / n, FL + 2.5, z0 + (j + .5) * (z1 - z0) / m); N.push(0, 1, 0); side.push(k); } };
-  room(0, XI + .5, SX - .5, 52.5, 83.5); room(1, SX + 1, HR - 2.4, 85.5, 96); room(2, XI + .5, SX - .5, 85, 96); room(3, SX + 1, HR - 2.4, 52.5, 65.5); room(4, SX + 1, HR - .5, 67, 75.5);
+  room(0, XI + .5, SX - .5, 54.5, 83.5); room(1, SX + 1, HR - 2.4, 85.5, 96); room(2, XI + .5, SX - .5, 85, 98); room(3, SX + 1, HR - .5, 54.5, 67.5); room(4, SX + 1, HR - .5, 69, 75.5);
   const m = side.length; ask({ scene: { ...scene, P: new Float32Array(P), N: new Float32Array(N), NV: m }, rays: 256 });
   const at = ask({ job: 'bounce', from: 0, to: m, EA, EB, DS: zero, DL: zero }).data;
   /* the same measure for an open spot with nothing around it */
