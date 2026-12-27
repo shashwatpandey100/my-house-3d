@@ -1,5 +1,5 @@
 import * as T from 'three'; import fs from 'fs'; import { execFileSync } from 'child_process'; import { houseMeshes } from './housemesh.js'; import { ALBEDO } from './house.js';
-const rays = +(process.argv[2] || 512), passes = +(process.argv[3] || 5), wide = 1, tag = '', { H, sets, grids } = houseMeshes(T, false, wide); let n = 0; for (const s of sets) { s.at = n; n += s.pos.length / 3; }
+const rays = +(process.argv[2] || 512), passes = +(process.argv[3] || 5), wide = process.argv[4] === 'wide' ? 1 : 0, tag = wide ? '2' : '', { H, sets, grids } = houseMeshes(T, false, wide); let n = 0; for (const s of sets) { s.at = n; n += s.pos.length / 3; }
 /* bake-only faces for the walls and ground around the house, so they bounce light too */
 const extra = { pos: [], nrm: [], smp: [] }; const boxes = [...H.boxes, ...H.cast];
 for (const b of H.cast) { b.faces = []; for (const a of [0, 1, 2]) for (const s of [-1, 1]) { const [u, v] = H.UV[a], step = b.flat ? 5 : 3, L = k => { const c = Math.max(1, Math.ceil((b.hi[k] - b.lo[k]) / step)); return Array.from({ length: c + 1 }, (_, i) => b.lo[k] + (b.hi[k] - b.lo[k]) * i / c); }, U = L(u), V = L(v), nm = [0, 0, 0]; nm[a] = s;

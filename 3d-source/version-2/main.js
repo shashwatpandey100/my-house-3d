@@ -467,13 +467,13 @@ const stand = () => {                     // eyes at head height, moving a littl
 };
 /* walking: 74 degrees from left to right on every wide screen, the same as a 24 mm photo of a room, so rooms look neither stretched nor cramped */
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
-const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (k === 'balcony' && rooms.wide) pos.x += 2.4; if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = k === 'balcony' && rooms.wide ? [9.3, ...START[k].slice(1)] : START[k]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -484,8 +484,12 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
+/* the 10 ft lane swaps the two forms of the house. Whoever would end up inside a wall, or beside the balcony in the air, is put on the nearest free spot */
+const widen = on => { rooms.pick(on); if (!look) return; const high = me.feet > 13 ? 14.1 : 0, spot = (x, z) => { me.place(x, z); if (high) { me.feet = high; if (me.under() < 13.5) return false; me.feet = me.under(); }
+    return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me;
+  if (me.feet > 1.7 && !high) return; search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (spot(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } if (third) { if (fly) arrive(); pace(0, 0, 0); back = reach; } stand(); };
 const LAYERS = { sizes, names, trees, shed, mine };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'wide') widen(i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#wide').disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -539,7 +543,7 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
-  return x > 9.2 && x < 33.8 && z > 47.7 && z < 98.8 ? INDOOR : (x > 8.7 && x < 34.3 && z > 40 && z <= 47.7) || (x > 4.75 && x <= 9.2 && z > 46.5 && z < 77.8) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
+  const { X0: a, X1: b, OV } = rooms.now; return x > a + .45 && x < b - .45 && z > 47.7 && z < 98.8 ? INDOOR : (x > a - .05 && x < b + .05 && z > 40 && z <= 47.7) || (x > a - OV && x <= a + .45 && z > 46.5 && z < 77.8) || (rooms.wide && x > 5.5 && x <= a + .45 && z > 93.9) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
   const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); draw(); }
