@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeDaytime } from './daytime.js'; import { nightLights } from './nightlights.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G, START as SIZE, plan } from './house.js';
-import { join, squares, twoShadows, sharpness } from './fast.js'; import TABLE from './light-table.json'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G, START as SIZE, plan, rooms as measure } from './house.js';
+import { join, squares, twoShadows, sharpness } from './fast.js'; import TABLE from './light-table.json'; import { daylight } from './daylight.js'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
 import precastURL from './tex/precast.jpg'; import sandURL from './tex/sand.webp'; import sandNormalURL from './tex/sandn.webp';
@@ -450,7 +450,7 @@ houseSolids();
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], entry: [[21.6, EYE, 24], [21.6, 6.4, 47]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[30, FL + EYE, 95], [12, 6, 62]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], entry: [[21.6, EYE, 24], [21.6, 6.4, 47]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[18.5, FL + EYE, 51], [18.5, 6.4, 80]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
 const STAND = ['entry', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 pending++; const man = makePerson({ T, scene, shadow: false, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
@@ -460,7 +460,7 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0; const HEAD = 5.9;
-const START = { entry: [21.6, 30.5, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [27.5, 90, -2.55], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
+const START = { entry: [21.6, 30.5, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [18.5, 57.5, 0], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };
@@ -476,14 +476,14 @@ const stand = () => {                     // eyes at head height, moving a littl
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
 let houseSize = { ...SIZE };      // what the sliders say now
 /* the places to stand are given for the sizes the page starts with; this is how far each one moves sideways for other sizes */
-const shift = k => { const { X0, X1, MID, B } = plan(houseSize); return { entry: MID - 21.5, lane: Math.min(0, X0 - 1.5 - 4.4), balcony: (B ? X0 - 1.85 : X0 + 1.5) - 6.9, inside: Math.min(0, X1 - 3 - 27.5) }[k] || 0; };
-const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); pos.x += shift(k); if (k === 'entry') target.x += shift(k); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+const shift = k => { const { X0, XI, hall, MID, B } = plan(houseSize); return { entry: MID - 21.5, lane: Math.min(0, X0 - 1.5 - 4.4), balcony: (B ? X0 - 1.85 : X0 + 1.5) - 6.9, inside: XI + hall / 2 - 18.5 }[k] || 0; }, deep = k => k === 'inside' ? plan(houseSize).S : 0;
+const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); pos.x += shift(k); pos.z += deep(k); if (k === 'entry' || k === 'inside') target.x += shift(k); target.z += k === 'entry' ? plan(houseSize).S : deep(k); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k] && [START[k][0] + shift(k), ...START[k].slice(1)]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k] && [START[k][0] + shift(k), START[k][1] + deep(k), ...START[k].slice(2)]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -500,14 +500,15 @@ const nudge = () => { if (!look) return; const high = me.feet > 13 ? 14.1 : 0, s
   if (me.feet > 1.7 && !high) return; search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (spot(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } if (third) { if (fly) arrive(); pace(0, 0, 0); back = reach; } stand(); };
 
 /* how much daylight gets in, worked out beforehand for every half foot (light-table.mjs) */
-const amount = ({ L, R, B, C }) => { const v = TABLE[`${L}_${R}_${B}_${C}`]; $('#light').textContent = v ? `Daylight inside ${v[0]}% · Monu half ${v[1]}% (under 2% = bulb needed by day)` : ''; };
+const feet = v => { const n = Math.round(v * 12); return Math.floor(n / 12) + "'" + (n % 12 ? n % 12 + '"' : ''); };
+const amount = cfg => { const m = measure(cfg), l = daylight(TABLE, cfg) || {}; $('#light').innerHTML = '<tr><th>Room</th><th>Size</th><th>Daylight</th></tr>' + Object.entries(m).map(([n, [w, d]]) => `<tr><td>${n[0].toUpperCase() + n.slice(1)}</td><td>${feet(w)} × ${feet(d)}</td><td>${l[n] ? l[n].toFixed(l[n] < 10 ? 1 : 0) + '%' : ''}</td></tr>`).join(''); };
 const resize = async next => { houseSize = next; amount(next); const note = $('#busy'), t = setTimeout(() => { note.textContent = 'Updating 3D…'; }, 120);
   try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); if (houseSize === next) { houseSize = rooms.size; showSize(); note.textContent = 'That size did not work, so the last one stays'; } return; } finally { clearTimeout(t); }
   rooms.front(next); day?.lampsAt(nightLights(next, mine)); houseSolids(); walls = bigWalls(); leaves = doorLeaves(); note.textContent = ''; nudge(); mirrored = false; stale = true; draw(); };
-const showSize = () => { const { L, R, B, C } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
-const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked });
+const showSize = () => { const { L, R, B, C, K } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#sK').checked = !!K; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
+const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked, K: +$('#sK').checked });
 for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
-$('#sB').onchange = $('#sC').onchange = () => resize(sliders()); showSize();
+$('#sB').onchange = $('#sC').onchange = $('#sK').onchange = () => resize(sliders()); showSize();
 const LAYERS = { sizes, names, trees, shed, mine };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
@@ -565,10 +566,10 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
-  const { X0: a, X1: b, OV } = rooms.now; return x > a + .45 && x < b - .45 && z > 47.7 && z < 98.8 ? INDOOR : (x > a - .05 && x < b + .05 && z > 40 && z <= 47.7) || (x > a - OV && x <= a + .45 && z > 46.5 && z < 77.8) || (rooms.now.way && x > rooms.now.WX - .2 && x <= a + .45 && z > 93.9) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
+  const { X0: a, X1: b, OV, ZF, PO } = rooms.now; return (x > a + .45 && x < b - .45 && z > ZF + .45 && z < 98.8) || (x > -4 && x < 12.3 && z >= 98.8) ? INDOOR : (x > a - .05 && x < b + .05 && z > PO && z <= ZF + .45) || (x > a - OV && x <= a + .45 && z > ZF - .75 && z < 77.8) ? 1.12 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false, shots = []; function mirror() { mirrored = true; const old = shots; shots = []; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const out = pm.fromCubemap(rt.texture); rt.dispose(); shots.push(out); return out.texture; };
-  const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
+  const inn = shot(16, 6.2, 72), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
 let seen = 0; function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }

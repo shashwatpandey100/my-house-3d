@@ -1,6 +1,6 @@
 /* My house: our own walls on our own land, the house (house.js, rooms3d.js), the bamboo in front, tall plants along the back garden wall, the stone paths in grass and the car space.
    Feet; road at z = 0, x = 0 is Nikhil's side, x = 39 is Monu's side. Everything goes in one group, so the "My house" tick shows or hides all of it. */
-import { weather } from './homes.js'; import { squares } from './fast.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, PORCH, START, plan } from './house.js';
+import { weather } from './homes.js'; import { squares } from './fast.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, START, plan } from './house.js';
 
 const T0 = .75, TALL = 15, LOW = 6.78, SIDE = 12.85;          // wall thickness; height beside the neighbours' houses; the wall beside Monu, 7 ft with its top; the wall beside Nikhil, just higher than his house so it hides it
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
@@ -91,7 +91,7 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
       many(new T.CylinderGeometry(.92, 1, 1, 7), new T.MeshStandardMaterial({ roughness: .95 }), wood.length, i => { const [p, q, r] = wood[i], l = p.distanceTo(q); o.position.copy(p).add(q).multiplyScalar(.5); o.quaternion.setFromUnitVectors(up, q.clone().sub(p).normalize()); o.scale.set(r, l * 1.03, r); c.setHSL(.07, .16, R(.3, .38)); });
       const lf = []; for (const [p, d] of tips) for (let i = 0, n = Math.round(15 * LITE); i < n; i++) lf.push([p, i * 2.4 + R(-.3, .3), R(-.75, .5), R(.75, 1.25), R(0, 1)]);
       many(big, leafMat, lf.length, i => { const [p, t, tilt, l, k] = lf[i]; o.position.set(p.x, p.y + R(-.12, .1), p.z); o.rotation.set(tilt, t, R(-.25, .25)); o.scale.set(l * .5, l, l); c.setHSL(R(.24, .29), R(.45, .62), .15 + .13 * k + .06 * Math.max(0, -tilt)); }); }
-    const clay = plain('#a6593a'), pots = [[-5, 99.9, G, .5, 1, 'snake'], [-16.8, 107.8, G, .5, 1, 'fern'], [-16.7, 78.9, G, .62, 1.1, 'snake'], [-15.2, 78.7, G, .45, .85, 'fern'], [-.4, 78.7, G, .5, .95, 'fern'], [4.8, 98.4, G, .45, .9, 'snake'], [7.95, 88.5, G, .4, .8, 'fern']];
+    const clay = plain('#a6593a'), pots = [[-5, 99.9, G, .5, 1, 'snake'], [-16.8, 107.8, G, .5, 1, 'fern'], [-16.7, 78.9, G, .62, 1.1, 'snake'], [-15.2, 78.7, G, .45, .85, 'fern'], [-.4, 78.7, G, .5, .95, 'fern']];
     const potted = list => { const fern = [], blade = [];
     for (const [x, z, y, r, h, k] of list) { const m = new T.Mesh(new T.LatheGeometry([[0, .02], [r * .68, 0], [r * .92, h * .8], [r * 1.06, h * .8], [r * 1.06, h], [r * .9, h], [r * .86, h * .86], [0, h * .86]].map(p => new T.Vector2(...p)), 18), clay); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m);
       if (k === 'fern') for (let i = 0; i < 34; i++) { const t = R(0, 6.283); fern.push([x + r * .5 * Math.cos(t), y + h * .95 + R(0, .3), z + r * .5 * Math.sin(t), t, r * 2.3]); } else for (let i = 0; i < 13; i++) { const t = R(0, 6.283), q = R(0, r * .6); blade.push([x + q * Math.cos(t), y + h * .85, z + q * Math.sin(t), t, R(1.1, 2.1)]); } }
@@ -103,12 +103,12 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
     many(big, leafMat, beds, i => { const [x, y, z, t, s, u] = leaves[i]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
     many(new T.CylinderGeometry(.018, .028, 1, 5), new T.MeshStandardMaterial({ roughness: .8 }), stems.length, i => { const [x, z, X, y, Z, b] = stems[i], h = Math.hypot(X - x, y, Z - z); o.position.set((x + X) / 2, b + y / 2, (z + Z) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(X - x, y, Z - z).normalize()); o.scale.set(1, h, 1); c.setHSL(.24, .4, .25); });
     /* along the verandah: a bed on both sides of the steps and a pot beside each end of them. The low edge is made so that it does not stop anyone */
-    bedsAt = ({ X1, MID, D, E }) => { leaves.length = stems.length = 0; const step = D / 2 + 1;
+    bedsAt = ({ X0, X1, MID, D, E, PO, PX }) => { leaves.length = stems.length = 0; const step = D / 2 + 1;
       const long = Math.min(MID - step - .1 - E - .35, X1 - .05 - MID - step - .1, L - MID - step - .2), side = Math.min(MID - E - .35, L - .1 - MID) - .85;
-      round(MID, 9.8, 1.9, .1, 7, 9); bed(L, GHUR + 1.4, 38.2, PORCH - 1.1, .1, 1.2, 2.3); flat(L, GHUR, 37.7, GHUR + 1.4, .1, mulch); { const m = new T.Mesh(new T.BoxGeometry(.18, .24, PORCH - 1.1 - GHUR).toNonIndexed(), kerb); m.castShadow = true; put(m, L + .09, .12, (GHUR + PORCH - 1.1) / 2); }      // the hedge's bed goes on to the verandah, so both sides of the garden end in a straight line
-      for (const [p, q] of [[MID - step - .1 - long, MID - step - .1], [MID + step + .1, MID + step + .1 + long]]) if (q - p > 1) { bed(p, PORCH - 1, q, PORCH - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PORCH - 1.01); }
+      round(MID, 9.8, 1.9, .1, 7, 9); bed(L, GHUR + 1.4, 38.2, PO - 1.1, .1, 1.2, 2.3); flat(L, GHUR, 37.7, GHUR + 1.4, .1, mulch); { const m = new T.Mesh(new T.BoxGeometry(.18, .24, PO - 1.1 - GHUR).toNonIndexed(), kerb); m.castShadow = true; put(m, L + .09, .12, (GHUR + PO - 1.1) / 2); }      // the hedge's bed goes on to the verandah, so both sides of the garden end in a straight line
+      for (const [p, q] of [[MID - step - .1 - long, MID - step - .1], [MID + step + .1, MID + step + .1 + long]]) if (q - p > 1) { bed(p, PO - 1, q, PO - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PO - 1.01); }
       many(big, leafMat, leaves.length, n => { const [x, y, z, t, s, u] = leaves[n]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
-      potted([[MID + step + .75, 38.4, .1, .62, .85, 'fern'], [MID - step - .75, 38.4, .1, .62, .85, 'fern'], ...(side > step + 2 ? [[MID - side, 34.6, .1, .5, 1, 'snake'], [MID + side, 34.6, .1, .5, 1, 'snake']] : [])]); }; }
+      potted([[MID + step + .75, 38.4, .1, .62, .85, 'fern'], [MID - step - .75, 38.4, .1, .62, .85, 'fern'], [PX + .25, 97.95, G, .42, .9, 'snake'], [X0 - .62, 97, G, .4, .8, 'fern'], ...(side > step + 2 ? [[MID - side, 34.6, .1, .5, 1, 'snake'], [MID + side, 34.6, .1, .5, 1, 'snake']] : [])]); }; }
   const house = parent; parent = screen;                 // the bamboo and its beds go in their own group, with their own tick
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
@@ -151,14 +151,14 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
   const blade = (() => { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; })();
   let garden = null;
-  rooms.front = cfg => { const p = plan(cfg), { X0, X1, MID, D, E } = p, step = D / 2 + 1, S0 = PORCH - 2.25, F = 47.25, keep = R, was = parent;
+  rooms.front = cfg => { const p = plan(cfg), { X0, X1, MID, D, E, PO, ZF: F } = p, step = D / 2 + 1, S0 = PO - 2.25, keep = R, was = parent;
     let seed = 99; R = (a, b) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a);      // the same grass every time
     if (garden) { garden.traverse(m => { if (m.isInstancedMesh) m.dispose(); else m.geometry?.dispose(); }); garden.removeFromParent(); }
     garden = new T.Group(); house.add(garden); parent = garden; slabs.length = tufts.length = 0;
     /* the same on both sides of the main door: a path straight to the steps, a path across from edge to edge, lawns left and right, a round bed in the middle of the front lawn */
     pave(13.5, 17.2, L - .1, 22.4, { along: 'x' }); pave(MID - 3, 22.45, MID + 3, S0);
-    for (const q of [[13.5, .4 + BED + .05, L - .1, 17.15], [MID + 3.05, 22.45, L - .1, GHUR], [13.5, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L - .1, S0], [E + .35, S0, MID - step - .05, PORCH - 1.05], [MID + step + .05, S0, L - .1, PORCH - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
-    if (X1 < 37.9) lawn(X1 + .05, PORCH - 1.05, 38.23, F - 1.05);
+    for (const q of [[13.5, .4 + BED + .05, L - .1, 17.15], [MID + 3.05, 22.45, L - .1, GHUR], [13.5, 22.45, MID - 3.05, 23.1], [E + .1, 23.1, MID - 3.05, GHUR], [E + .35, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, L - .1, S0], [E + .35, S0, MID - step - .05, PO - 1.05], [MID + step + .05, S0, L - .1, PO - 1.05]]) if (q[2] - q[0] > .2) lawn(...q);
+    if (X1 < 37.9) lawn(X1 + .05, PO - 1.05, 38.23, F - 1.05);
     if (p.R >= 1) pave(X1 + .02, F - 1, 38.23, 99.2);                                   // the lane beside Monu
     lay(slabs, look); bedsAt(p);
     for (let i = tufts.length; i--;) { const [x, z] = tufts[i]; if (z > 22.9 && x < E + (z > 33 ? .4 : .12)) { tufts[i] = tufts[tufts.length - 1]; tufts.pop(); } }      // no grass on the lane
