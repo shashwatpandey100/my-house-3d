@@ -498,11 +498,12 @@ const nudge = () => { if (!look) return; const high = me.feet > 13 ? 14.1 : 0, s
 const amount = ({ L, R, B }) => { const v = TABLE[`${L}_${R}_${B}`]; $('#light').textContent = v ? `Daylight inside ${v[0]}% · Monu half ${v[1]}% (under 2% = bulb needed by day)` : ''; };
 amount(houseSize);
 const resize = async next => { houseSize = next; amount(next); const note = $('#busy'), t = setTimeout(() => { note.textContent = 'Updating 3D…'; }, 120);
-  try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); note.textContent = 'Could not work out the light'; return; } finally { clearTimeout(t); }
+  try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); if (houseSize === next) { houseSize = rooms.size; showSize(); note.textContent = 'That size did not work, so the last one stays'; } return; } finally { clearTimeout(t); }
   rooms.front(next); day?.lampsAt(nightLights(next, mine)); houseSolids(); walls = bigWalls(); leaves = doorLeaves(); note.textContent = ''; nudge(); mirrored = false; stale = true; draw(); };
-const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked });
+const showSize = () => { const { L, R, B, C } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
+const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked });
 for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
-$('#sB').onchange = () => resize(sliders());
+$('#sB').onchange = $('#sC').onchange = () => resize(sliders());
 const LAYERS = { sizes, names, trees, shed, mine };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };

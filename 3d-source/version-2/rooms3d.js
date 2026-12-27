@@ -12,7 +12,7 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   add('stone', { map: stone, color: '#6f7070', roughness: .5 }); add('granite', { color: '#1b1c1d', roughness: .28 }); add('plinth', { color: '#7d7e7c', roughness: .8 });
   add('wash', { color: '#c9cbc8', roughness: .35 }); add('steel', { color: '#c8cacb', roughness: .28, metalness: .9 }); add('alu', { color: '#d3d8db', roughness: .42, metalness: .3 }); add('iron', { color: '#1c1c1d', roughness: .5, metalness: .4 }); add('brass', { color: '#b98d45', roughness: .35, metalness: .75 });
   add('lamp', { color: '#fff', emissive: '#fff4dc', emissiveIntensity: .9 });
-  add('glass', { color: '#cfe0e2', roughness: .04, metalness: 0, transparent: true, opacity: .2, depthWrite: false }); add('skyglass', { color: '#8fb9c9', roughness: .06, metalness: 0, transparent: true, opacity: .5, depthWrite: false }); add('milk', { color: '#eef2f1', roughness: .5, transparent: true, opacity: .93 });
+  add('tile', { color: '#b4633f', roughness: .85 }); add('glass', { color: '#cfe0e2', roughness: .04, metalness: 0, transparent: true, opacity: .2, depthWrite: false }); add('skyglass', { color: '#8fb9c9', roughness: .06, metalness: 0, transparent: true, opacity: .5, depthWrite: false }); add('milk', { color: '#eef2f1', roughness: .5, transparent: true, opacity: .93 });
   /* painted by the program: long dark slabs, grey stone blocks, long red bricks, the zigzag floor, pebbles */
   const wrap = (m, w, h, o = {}) => { m.map.repeat.set(1 / w, 1 / h); m.map.anisotropy = 8; m.shadowSide = T.DoubleSide; Object.assign(m, o); return m; }, grit = (g, p, n, a, b) => { for (let i = 0; i < n; i++) { const v = R(0, 1) < .5 ? 255 : 0; g.fillStyle = `rgba(${v},${v},${v},${R(a, b)})`; const s = R(1, 3.5); g.fillRect(R(0, p), R(0, p), s, s); } };
   const stain = (g, p, n, a) => { for (let i = 0; i < n; i++) { const x = R(0, p), y = R(0, p), r = R(p * .04, p * .16), v = R(0, 1) < .5 ? 255 : 0; for (const X of [x - p, x, x + p]) for (const Y of [y - p, y, y + p]) { const q = g.createRadialGradient(X, Y, 0, X, Y, r); q.addColorStop(0, `rgba(${v},${v},${v},${a})`); q.addColorStop(1, `rgba(${v},${v},${v},0)`); g.fillStyle = q; g.fillRect(X - r, Y - r, 2 * r, 2 * r); } } };
@@ -36,27 +36,28 @@ export function buildRooms({ T, R, load, paint, parent, roof }) {
   for (const m of Object.values(M)) { m.onBeforeCompile = bake; m.customProgramCacheKey = () => 'house'; }
 
   /* the house in one size (see plan in house.js), with its stored or freshly worked out light */
-  const make = (cfg, { H, sets }, light, lamps) => { const here = new T.Group(), above = new T.Group(); parent.add(here); roof.add(above); const doors = H.doors.map(d => { const g = new T.Group(); g.position.set(...d.pivot); (d.roof ? above : here).add(g); return { ...d, g, now: 0, sign: d.side * (d.alongX ? -d.turn : d.turn) }; }); let at = 0;
-  for (const s of sets) { const n = s.pos.length / 3, [name, door] = s.key.split('@'), top = name.endsWith('^'), mat = M[name.replace('^', '')], g = new T.BufferGeometry();
+  const make = (cfg, { H, sets }, light, lamps) => { const here = new T.Group(), above = new T.Group(); const doors = H.doors.map(d => { const g = new T.Group(); g.position.set(...d.pivot); (d.roof ? above : here).add(g); return { ...d, g, now: 0, sign: d.side * (d.alongX ? -d.turn : d.turn) }; }); let at = 0;
+  for (const s of sets) { const n = s.pos.length / 3, [name, door] = s.key.split('@'), top = name.endsWith('^'), mat = M[name.replace('^', '')], g = new T.BufferGeometry(); if (!mat) throw new Error('no material called ' + name);
     g.setAttribute('position', new T.Float32BufferAttribute(s.pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(s.nrm, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(s.uv, 2)); g.setAttribute('shade', new T.Float32BufferAttribute(s.shade, 1));
     g.setAttribute('bake', new T.BufferAttribute(light.slice(at * 4, (at + n) * 4), 4, true)); g.setAttribute('night', new T.BufferAttribute(lamps.slice(at * 4, (at + n) * 4), 4, true)); at += n; g.setIndex(s.idx); const m = new T.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !['glass', 'skyglass', 'milk', 'lamp', 'brass', 'warm'].includes(name.replace('^', '')) && !mat.transparent; m.raycast = () => {};
     if (mat.transparent) m.renderOrder = 2; if (door) { g.translate(...doors[door].pivot.map(x => -x)); doors[door].g.add(m); } else (top ? above : here).add(m); }
-  if (at * 4 !== light.length) console.error('stored light does not fit the house: run bake.mjs again', at * 4, light.length);
+  if (at * 4 !== light.length) { const m = `the light does not fit the house: ${at * 4} ${light.length}`; if (H.bakedNow) throw new Error(m); console.error(m + ': run bake.mjs again'); }
 
   /* how light it is at a place in the house, from the stored light on the floors: 1 = open air */
   const cells = new Map(), key = (x, y, z) => Math.round(x / 2) + ',' + Math.round(y / 3) + ',' + Math.round(z / 2); { let a = 0; for (const s of sets) { const n = s.pos.length / 3; if (/^(dark|oxide|stone|wash|granite|slab|blacktile|chev|teak)\^?$/.test(s.key)) for (let i = 0; i < n; i++) if (s.nrm[i * 3 + 1] > .9) { const j = (a + i) * 4, l = [0, 1, 2].reduce((t, k) => t + 2 * (light[j + k] / 255) ** 2 / 3, 0), q = key(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]), c = cells.get(q) || [0, 0]; c[0] += l; c[1]++; cells.set(q, c); } a += n; } }
   const probe = (x, y, z) => { if (!parent.visible) return 1; let l = 0, n = 0; for (const dx of [-1.4, 0, 1.4]) for (const dz of [-1.4, 0, 1.4]) { const c = cells.get(key(x + dx, y, z + dz)); if (c) { l += c[0]; n += c[1]; } } return n ? Math.min(1, l / n / 1.28) : 1; };
   const drop = () => { for (const g of [here, above]) { g.traverse(m => m.geometry?.dispose()); g.removeFromParent(); } };
+  parent.add(here); roof.add(above);      // last: until here nothing of the new house is on the screen
   return { H, doors, probe, drop, ...plan(cfg), on: () => here.visible }; };
-  const key = c => `${c.L}_${c.R}_${c.B}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
+  const key = c => `${c.L}_${c.R}_${c.B}_${c.C}`, done = new Map([[key(START), { day: lightOne, night: nightOne }]]);
   const first = make(START, houseMeshes(T, false, START), lightOne, nightOne);
   let wanted = 0, shown = key(START);
-  const rooms = { all: [first], now: first, M, SHINY, probe: (...p) => rooms.now.probe(...p) };
+  const rooms = { all: [first], now: first, size: { ...START }, M, SHINY, probe: (...p) => rooms.now.probe(...p) };
   /* a new size: build the house, work out its light (a second or two the first time, kept after that), then swap. false = nothing changed */
   rooms.set = async cfg => { const me = ++wanted, k = key(cfg); if (k === shown) return false;
     let got = done.get(k); const D = got ? houseMeshes(T, false, cfg) : bakeData(T, cfg);
-    if (!got) { got = await relight(D, { gaveUp: () => me !== wanted }); if (!got) return false; done.set(k, got); if (done.size > 60) done.delete([...done.keys()][1]); }
+    if (!got) { got = await relight(D, { gaveUp: () => me !== wanted }); if (!got) return false; D.H.bakedNow = 1; done.set(k, got); if (done.size > 60) done.delete([...done.keys()][1]); }
     if (me !== wanted) return false;
-    const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; return true; };
+    const old = rooms.now; rooms.now = rooms.all[0] = make(cfg, D, got.day, got.night); old.drop(); shown = k; rooms.size = cfg; return true; };
   return rooms;
 }
