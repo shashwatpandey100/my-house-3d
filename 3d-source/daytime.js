@@ -64,23 +64,24 @@ export function makeDaytime({ scene, dir, sun, hemi, rooms, night, changed, rele
   input.onchange = () => { input.blur(); released(); };
   const asked = /[#&]t=([\d.]+)/.exec(location.hash), start = asked ? Math.min(23.9, +asked[1]) : MORNING;
   show(start); if (start !== MORNING) set(start);
-  return { follow: cam => { sky.position.copy(cam.position); garden?.check(rooms.wide); } };
+  return { follow: cam => { sky.position.copy(cam.position); garden?.check(rooms.wide); }, lampsAt: n => garden?.move(n.spots, n.strips) };
 }
 
 /* Small lamps sunk in the ground that throw warm light up the walls, and thin light strips under the edges, as in the photo. The lamps do not
    use real light sources: every lit surface works out for itself how much of each cone of light reaches it.
    spots: [x, y, z, group, wide cone]; strips: [x0, y, z0, x1, z1, group]; group 1 = only with the lane beside Monu, 2 = only with the 10 ft lane */
-function gardenLights({ spots, strips, parent }) {
+function gardenLights({ spots, strips, parent, span = [] }) {
   const on = { x: 0, y: 0 };            // handed to every material by reference: x = strength, y = which form of the house
   for (const m of [T.ShaderLib.standard, T.ShaderLib.physical]) m.uniforms.uUp = { value: on };
   /* The ground is cut into small squares, and each square keeps a list of the lamps that can reach it. A point on the screen then
      only works out those few lamps, not all of them, so more lamps cost next to nothing. */
-  const CELL = 3, REACH = Math.sqrt(20), xs = spots.map(s => s[0]), zs = spots.map(s => s[2]);
+  const CELL = 3, REACH = Math.sqrt(20), all = [...spots, ...span], xs = all.map(s => s[0]), zs = all.map(s => s[2]);
   const x0 = Math.floor(Math.min(...xs) - REACH), z0 = Math.floor(Math.min(...zs) - REACH), nx = Math.ceil((Math.max(...xs) + REACH - x0) / CELL), nz = Math.ceil((Math.max(...zs) + REACH - z0) / CELL);
-  const near = Array.from({ length: nx * nz }, (_, c) => { const ax = x0 + (c % nx) * CELL, az = z0 + Math.floor(c / nx) * CELL;
+  const lists = spots => Array.from({ length: nx * nz }, (_, c) => { const ax = x0 + (c % nx) * CELL, az = z0 + Math.floor(c / nx) * CELL;
     return spots.filter(([x, , z]) => Math.hypot(x - Math.max(ax, Math.min(x, ax + CELL)), z - Math.max(az, Math.min(z, az + CELL))) <= REACH); });
-  const K = Math.max(1, ...near.map(l => l.length)), data = new Float32Array(nx * nz * K * 4).fill(-1);
-  near.forEach((list, c) => list.forEach(([x, y, z, g = 0, soft = 0, dim = 0], i) => data.set([x, y, z, g + soft * 10 + dim * 100], (c * K + i) * 4)));
+  const near = lists(spots), K = span.length ? 8 : Math.max(1, ...near.map(l => l.length)), data = new Float32Array(nx * nz * K * 4);
+  const fill = near => { data.fill(-1); near.forEach((list, c) => list.slice(0, K).forEach(([x, y, z, g = 0, soft = 0, dim = 0], i) => data.set([x, y, z, g + soft * 10 + dim * 100], (c * K + i) * 4))); };
+  fill(near);
   const table = new T.DataTexture(data, nx * K, nz, T.RGBAFormat, T.FloatType); table.needsUpdate = true; table.clone = () => table;      // one table shared by every material
   for (const m of [T.ShaderLib.standard, T.ShaderLib.physical]) m.uniforms.uSpots = { value: table };
   T.ShaderChunk.lights_physical_pars_fragment += `
@@ -105,11 +106,17 @@ function gardenLights({ spots, strips, parent }) {
   const groups = [0, 1, 2].map(() => { const g = new T.Group(); parent.add(g); return g; }), bars = groups.map(g => { const b = new T.Group(); g.add(b); return b; });
   const add = (to, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.raycast = () => {}; to.add(m); return m; };
   const body = new T.CylinderGeometry(.17, .19, .16, 14), disc = new T.CircleGeometry(.11, 14); disc.rotateX(-Math.PI / 2);
-  for (const [x, y, z, g = 0] of spots) { add(groups[g], body, case_, x, y - .03, z); add(groups[g], disc, lens, x, y + .056, z); }
-  for (const [x0, y, z0, x1, z1, g = 0] of strips) add(bars[g], new T.BoxGeometry(Math.max(.07, x1 - x0), .06, Math.max(.07, z1 - z0)), strip, (x0 + x1) / 2, y, (z0 + z1) / 2);
+  const place = (spots, strips) => {
+    for (const g of groups) for (const m of [...g.children]) if (m.isMesh) g.remove(m);
+    for (const b of bars) for (const m of [...b.children]) { m.geometry.dispose(); b.remove(m); }
+    for (const [x, y, z, g = 0] of spots) { add(groups[g], body, case_, x, y - .03, z); add(groups[g], disc, lens, x, y + .056, z); }
+    for (const [x0, y, z0, x1, z1, g = 0] of strips) add(bars[g], new T.BoxGeometry(Math.max(.07, x1 - x0), .06, Math.max(.07, z1 - z0)), strip, (x0 + x1) / 2, y, (z0 + z1) / 2);
+  };
+  place(spots, strips);
   bars.forEach(b => { b.visible = false; });
   let level = 0;
   return {
+    move: (spots, strips) => { fill(lists(spots)); table.needsUpdate = true; place(spots, strips); },
     set: lamps => { level = lamps; lens.color.set('#4a4a46').lerp(new T.Color('#ffdca0'), Math.min(1, lamps * 2)); strip.color.set('#ffd08a').multiplyScalar(.45 + .55 * lamps); bars.forEach(b => { b.visible = lamps > .05; }); },
     check: wide => { on.x = parent.visible ? 17 * level : 0; on.y = wide ? 1 : 0; groups[1].visible = !wide; groups[2].visible = !!wide; },
   };

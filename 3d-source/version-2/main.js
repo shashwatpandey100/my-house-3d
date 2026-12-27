@@ -1,8 +1,8 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeDaytime } from './daytime.js'; import { nightLights } from './nightlights.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
-import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G } from './house.js';
-import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
+import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G, START as SIZE, plan } from './house.js';
+import TABLE from './light-table.json'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
 import precastURL from './tex/precast.jpg'; import sandURL from './tex/sand.webp'; import sandNormalURL from './tex/sandn.webp';
@@ -440,7 +440,8 @@ const solids = [];
     b.setFromObject(m); add(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, () => g.visible); });
   add(39.6, 0, 9, 59, 9, 38.6, () => shed.visible);                     // the shed is full of wood, so it counts as one block
   for (const [x, z, h] of trunks) { const r = .25 + h * .022, y = z < -14 || x > 101 ? WATER : 0; add(x - r, y, z - r, x + r, h, z + r, () => trees.visible); } }
-for (const h of rooms.all) for (const s of h.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && h.on() && roof.visible : () => mine.visible && h.on() });
+const fixed = solids.length, houseSolids = () => { solids.length = fixed; for (const s of rooms.now.H.solids) solids.push({ ...s, on: s.roof ? () => mine.visible && roof.visible : () => mine.visible }); };      // the house's own walls come after everything that never changes
+houseSolids();
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
@@ -468,13 +469,16 @@ const stand = () => {                     // eyes at head height, moving a littl
 };
 /* walking: 74 degrees from left to right on every wide screen, the same as a 24 mm photo of a room, so rooms look neither stretched nor cramped */
 const lens = () => !look ? 42 : cam.aspect < 1 ? 72 : Math.min(58, Math.max(44, 2 * Math.atan(Math.tan(37 * Math.PI / 180) / cam.aspect) * 180 / Math.PI));
-const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); if (rooms.wide) { if (k === 'balcony') pos.x += 2.4; if (k === 'entry') { pos.x += 3; target.x += 3; } } if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
+let houseSize = { ...SIZE };      // what the sliders say now
+/* the places to stand are given for the sizes the page starts with; this is how far each one moves sideways for other sizes */
+const shift = k => { const { X0, X1, MID, B } = plan(houseSize); return { entry: MID - 21.5, lane: Math.min(0, X0 - 1.5 - 4.4), balcony: (B ? X0 - 1.85 : X0 + 1.5) - 6.9, inside: Math.min(0, X1 - 3 - 27.5) }[k] || 0; };
+const pose = k => { const [p, t] = VIEWS[k], target = new T.Vector3(...t), pos = new T.Vector3(...p); pos.x += shift(k); if (k === 'entry') target.x += shift(k); if (k !== 'homes' && !STAND.includes(k)) pos.sub(target).multiplyScalar(Math.max(1, 1.12 / cam.aspect)).add(target); return [pos, target]; };
 function go(k, jump) {
   view = k; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === k));
   const was = look; look = STAND.includes(k); ctl.enabled = !look; held.clear(); push = [0, 0]; if (document.pointerLockElement) document.exitPointerLock();
   $('#stick').hidden = !look || !touch; if (look !== was) hint(look); cam.near = look ? .4 : 1;
   let [p, t] = pose(k); awake = performance.now(); man.show(false);
-  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = !rooms.wide ? START[k] : k === 'balcony' ? [9.3, ...START[k].slice(1)] : k === 'entry' ? [24.6, ...START[k].slice(1)] : START[k]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
+  if (look) { const from = cam.position.clone(), at = ctl.target.clone(), s = START[k] && [START[k][0] + shift(k), ...START[k].slice(1)]; if (third) { me.place(s[0], s[1]); if (s[3]) me.feet = s[3]; yaw = s[2]; pitch = -.09; back = reach; man.face(yaw); pace(0, 0, 0); } else { const d = t.clone().sub(p).normalize(); me.place(p.x, p.z); if (s[3]) me.feet = s[3]; yaw = Math.atan2(d.x, d.z); pitch = Math.asin(d.y); }
     stand(); p = cam.position.clone(); t = ctl.target.clone(); cam.position.copy(from); ctl.target.copy(at); stale = true; }
   if (jump || matchMedia('(prefers-reduced-motion: reduce)').matches) { fly = null; cam.fov = lens(); cam.updateProjectionMatrix(); cam.position.copy(p); ctl.target.copy(t); if (look) stand(); else ctl.update(); draw(); }
   else { fly = { p0: cam.position.clone(), t0: ctl.target.clone(), p, t, f0: cam.fov, s: performance.now() }; draw(); }
@@ -485,12 +489,22 @@ $('#menu').onclick = () => menu($('#panel').hidden);
 let tap = null;                        // a plain click on the scene (not a drag, and not the click that closes the menu)
 canvas.addEventListener('pointerdown', e => { tap = $('#panel').hidden && [e.clientX, e.clientY]; menu(false); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#panel').hidden) { menu(false); $('#menu').focus(); } });
-/* the 10 ft lane swaps the two forms of the house. Whoever would end up inside a wall, or beside the balcony in the air, is put on the nearest free spot */
-const widen = on => { rooms.pick(on); if (!look) return; const high = me.feet > 13 ? 14.1 : 0, spot = (x, z) => { me.place(x, z); if (high) { me.feet = high; if (me.under() < 13.5) return false; me.feet = me.under(); }
+/* a new size from the sliders. Whoever would end up inside a wall, or beside the balcony in the air, is put on the nearest free spot */
+const nudge = () => { if (!look) return; const high = me.feet > 13 ? 14.1 : 0, spot = (x, z) => { me.place(x, z); if (high) { me.feet = high; if (me.under() < 13.5) return false; me.feet = me.under(); }
     return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me;
   if (me.feet > 1.7 && !high) return; search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (spot(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } if (third) { if (fly) arrive(); pace(0, 0, 0); back = reach; } stand(); };
+
+/* how much daylight gets in, worked out beforehand for every half foot (t_table.mjs) */
+const amount = ({ L, R, B }) => { const v = TABLE[`${L}_${R}_${B}`]; $('#light').textContent = v ? `Daylight inside ${v[0]}% · Monu half ${v[1]}% (under 2% = bulb needed by day)` : ''; };
+amount(houseSize);
+const resize = async next => { houseSize = next; amount(next); const note = $('#busy'), t = setTimeout(() => { note.textContent = 'Updating 3D…'; }, 120);
+  try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); note.textContent = 'Could not work out the light'; return; } finally { clearTimeout(t); }
+  rooms.front(next); day?.lampsAt(nightLights(next, mine)); houseSolids(); walls = bigWalls(); leaves = doorLeaves(); note.textContent = ''; nudge(); mirrored = false; stale = true; draw(); };
+const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked });
+for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
+$('#sB').onchange = () => resize(sliders());
 const LAYERS = { sizes, names, trees, shed, mine };
-document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else if (i.dataset.layer === 'wide') widen(i.checked); else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; $('#wide').disabled = !mine.visible; stale = true; draw(); });
+document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
@@ -532,9 +546,9 @@ ctl.addEventListener('change', () => draw());
 let queued = false, stale = true, day = null;       // stale = shadows must be worked out again
 function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 const N = dir(0), to = new T.Vector3();
-const walls = solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
+const bigWalls = () => solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2); let walls = bigWalls();      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
-const leaves = rooms.all.flatMap(h => h.doors.filter(d => !d.leaf.some(p => p[0] === 'glass')).map(d => { const e = d.at + d.turn * d.L, a = Math.min(d.at, e), b = Math.max(d.at, e), m = d.mid; return { x0: d.alongX ? a : m - .1, x1: d.alongX ? b : m + .1, z0: d.alongX ? m - .1 : a, z1: d.alongX ? m + .1 : b, y0: d.y, y1: d.y + 9, on: () => mine.visible && h.on() && d.now < .3 && (!d.roof || roof.visible) }; }));      // closed doors hide labels too
+const doorLeaves = () => rooms.now.doors.filter(d => !d.leaf.some(p => p[0] === 'glass')).map(d => { const e = d.at + d.turn * d.L, a = Math.min(d.at, e), b = Math.max(d.at, e), m = d.mid; return { x0: d.alongX ? a : m - .1, x1: d.alongX ? b : m + .1, z0: d.alongX ? m - .1 : a, z1: d.alongX ? m + .1 : b, y0: d.y, y1: d.y + 9, on: () => mine.visible && d.now < .3 && (!d.roof || roof.visible) }; }); let leaves = doorLeaves();      // closed doors hide labels too
 function hideBlocked() {                 // at eye level, hide labels that are behind a wall
   const low = look || cam.position.y < 12;
   for (const [s] of tags) { to.copy(s.position).sub(cam.position); to.setLength(Math.max(.01, to.length() - .3)); s.visible = !low || !(walls.some(b => !b.pane && b.on() && crosses(b, cam.position, to)) || leaves.some(b => b.on() && crosses(b, cam.position, to))); }
@@ -544,7 +558,7 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
-  const { X0: a, X1: b, OV } = rooms.now; return x > a + .45 && x < b - .45 && z > 47.7 && z < 98.8 ? INDOOR : (x > a - .05 && x < b + .05 && z > 40 && z <= 47.7) || (x > a - OV && x <= a + .45 && z > 46.5 && z < 77.8) || (rooms.wide && x > 5.5 && x <= a + .45 && z > 93.9) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
+  const { X0: a, X1: b, OV } = rooms.now; return x > a + .45 && x < b - .45 && z > 47.7 && z < 98.8 ? INDOOR : (x > a - .05 && x < b + .05 && z > 40 && z <= 47.7) || (x > a - OV && x <= a + .45 && z > 46.5 && z < 77.8) || (rooms.now.way && x > rooms.now.WX - .2 && x <= a + .45 && z > 93.9) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false, shots = []; function mirror() { mirrored = true; const old = shots; shots = []; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const out = pm.fromCubemap(rt.texture); rt.dispose(); shots.push(out); return out.texture; };
   const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
@@ -576,6 +590,6 @@ function size() {
   if (view) go(view, true); draw();
 }
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
-day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
+day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 addEventListener('resize', size); size(); go('corner', true);
 window.__go = k => go(k, true);

@@ -1,6 +1,6 @@
 /* My house: our own walls on our own land, the house (house.js, rooms3d.js), the bamboo in front, tall plants along the back garden wall, the stone paths in grass and the car space.
    Feet; road at z = 0, x = 0 is Nikhil's side, x = 39 is Monu's side. Everything goes in one group, so the "My house" tick shows or hides all of it. */
-import { weather } from './homes.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, PORCH, plan } from './house.js';
+import { weather } from './homes.js'; import { buildRooms } from './rooms3d.js'; import graniteURL from './tex/granite.webp'; import graniteNURL from './tex/graniten.webp'; import { G, TREE, PORCH, START, plan } from './house.js';
 
 const T0 = .75, TALL = 15, LOW = 6.78, SIDE = 12.85;          // wall thickness; height beside the neighbours' houses; the wall beside Monu, 7 ft with its top; the wall beside Nikhil, just higher than his house so it hides it
 export const GHUR = 33;                      // from the road up to just before Nikhil's front wall, so our wall covers his whole house: nothing permanent may be built there
@@ -46,18 +46,6 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
         slabs.push({ q: Z ? q : q.map(([u, v]) => [v, u]).reverse(), h: R(.145, .185), v: R(.8, 1.12), warm: R(-.03, .05) }); if (i) (Z ? grow(a - gap, p, a, p + d, 34, .13) : grow(p, a - gap, p + d, a, 34, .13)); }
       Z ? grow(w0, p + d - .02, w1, p + d + gap * k, 34, .13) : grow(p + d - .02, w0, p + d + gap * k, w1, 34, .13); p += d + gap * k; } };
   const a = T0 + BED, L = 39 - T0 - BED, CAR = [a + .15, .15, 13.4, 23], F = 47.25;       // F = front of the house
-  /* front garden, with a path of old slabs in the grass from the car space to the steps of the verandah */
-  const S0 = PORCH - 2.25, MIDS = [false, true].map(w => { const { X0, X1 } = plan(w); return (X0 + X1) / 2; });
-  const front = MIDS.map((_, i) => { const g = new T.Group(); g.visible = !i; parent.add(g); return g; }), everywhere = parent;
-  const own = [];                      // the slabs and grass tufts of each width
-  for (const [i, c] of MIDS.entries()) { const s0 = slabs.length, t0 = tufts.length; parent = front[i];
-    pave(13.5, 17.2, c + 3, 22.4, { along: 'x' }); pave(c - 3, 22.45, c + 3, S0);
-    for (const q of [[13.5, .4 + BED + .05, L - .1, 17.15], [c + 3.05, 17.15, L - .1, GHUR], [13.5, 22.45, c - 3.05, 23.1], [9.05, 23.1, c - 3.05, GHUR], [9.05, GHUR, c - 3.05, S0], [c + 3.05, GHUR, 38.23, S0], [9.05, S0, c - 5.05, PORCH - 1.05], [c + 5.05, S0, 38.23, PORCH - 1.05]]) lawn(...q);
-    own.push({ slabs: slabs.splice(s0), tufts: tufts.splice(t0) }); }
-  parent = everywhere;
-  lawn(34.3, PORCH - 1.05, 38.23, F - 1.05);
-  pave(34.27, F - 1, 38.23, 99.2);                                                                 // the narrow lane beside Monu
-
   /* ---------- decorative bamboo, after the user's photo: separate stems with bare feet, and loose crowns that hang from about waist height ---------- */
   const TOP = 8.5;                                         // height of the hedge in feet
   const rows = [[T0, .4, a, GHUR], [L, .4, 39 - T0, GHUR], [CAR[2] + .1, .4, L, .4 + BED]];      // both sides of the ghur gadda and the front beside the car space
@@ -75,17 +63,16 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
   const o = new T.Object3D(), c = new T.Color(); o.rotation.order = 'YXZ';
   const many = (geo, mat, n, each) => { const im = new T.InstancedMesh(geo, mat, n); for (let i = 0; i < n; i++) { each(i); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c); } im.castShadow = im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); parent.add(im); return im; };
   /* a list of slabs as one piece: uneven corners, worn edges */
-  const lay = (slabs, look) => { const P = [], N = [], U = [], C = [], tint = (s, k) => [s.v * k * (1 + s.warm), s.v * k, s.v * k * (1 - s.warm)]; const tri = (a, b, d, n, s, k) => { for (const p of [a, b, d]) { P.push(...p); N.push(...n); U.push(p[0] / 4 + s.h * 40, p[2] / 4 + s.v * 9); C.push(...tint(s, k)); } };
+  let slabMat = null; const lay = (slabs, look) => { const P = [], N = [], U = [], C = [], tint = (s, k) => [s.v * k * (1 + s.warm), s.v * k, s.v * k * (1 - s.warm)]; const tri = (a, b, d, n, s, k) => { for (const p of [a, b, d]) { P.push(...p); N.push(...n); U.push(p[0] / 4 + s.h * 40, p[2] / 4 + s.v * 9); C.push(...tint(s, k)); } };
     for (const s of slabs) { const mx = s.q.reduce((t, p) => t + p[0], 0) / 4, mz = s.q.reduce((t, p) => t + p[1], 0) / 4, inn = s.q.map(([x, z]) => { const dx = x - mx, dz = z - mz; return [x - Math.sign(dx) * .045, s.h, z - Math.sign(dz) * .045]; }), out = s.q.map(([x, z]) => [x, s.h - .04, z]), low = s.q.map(([x, z]) => [x, .05, z]);
       tri(inn[0], inn[2], inn[1], [0, 1, 0], s, 1); tri(inn[0], inn[3], inn[2], [0, 1, 0], s, 1);
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4, ex = s.q[j][0] - s.q[i][0], ez = s.q[j][1] - s.q[i][1], l = Math.hypot(ex, ez), n = [ez / l, 0, -ex / l], b = [n[0] * .7, .7, n[2] * .7]; tri(inn[i], inn[j], out[j], b, s, .96); tri(inn[i], out[j], out[i], b, s, .96); tri(out[i], out[j], low[j], n, s, .8); tri(out[i], low[j], low[i], n, s, .8); } }
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3));
-    const wrap = t => { t.wrapS = t.wrapT = T.RepeatWrapping; return t; }; const m = new T.Mesh(g, new T.MeshStandardMaterial({ map: wrap(load(graniteURL, true)), normalMap: wrap(load(graniteNURL, false)), vertexColors: true, side: T.DoubleSide, roughness: .92, ...look })); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; parent.add(m); return m; };
-  const look = { normalScale: new T.Vector2(.9, .9), color: '#e8e2d6' }; lay(slabs, look);
-  for (const [i, f] of own.entries()) { parent = front[i]; lay(f.slabs, look); } parent = everywhere;
+    const wrap = t => { t.wrapS = t.wrapT = T.RepeatWrapping; return t; }; slabMat ||= new T.MeshStandardMaterial({ map: wrap(load(graniteURL, true)), normalMap: wrap(load(graniteNURL, false)), vertexColors: true, side: T.DoubleSide, roughness: .92, ...look }); const m = new T.Mesh(g, slabMat); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; parent.add(m); return m; };
+  const look = { normalScale: new T.Vector2(.9, .9), color: '#e8e2d6' };
 
   const rooms = buildRooms({ T, R, load, paint, parent, roof });
-  const pick = rooms.pick; rooms.pick = w => { pick(w); front.forEach((g, i) => { g.visible = i === +!!w; }); };      // the front garden follows the width of the house
+  let bedsAt;
 
   /* plants at the front, as in the photo: big heart-shaped leaves in a bed, and clay pots beside the steps */
   {
@@ -114,12 +101,11 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
     const beds = leaves.length;                      // what is planted so far stays the same in both widths
     many(big, leafMat, beds, i => { const [x, y, z, t, s, u] = leaves[i]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
     many(new T.CylinderGeometry(.018, .028, 1, 5), new T.MeshStandardMaterial({ roughness: .8 }), stems.length, i => { const [x, z, X, y, Z, b] = stems[i], h = Math.hypot(X - x, y, Z - z); o.position.set((x + X) / 2, b + y / 2, (z + Z) / 2); o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(X - x, y, Z - z).normalize()); o.scale.set(1, h, 1); c.setHSL(.24, .4, .25); });
-    /* along the verandah: a bed on both sides of the steps and a pot beside each end of them */
-    for (const [i, mid] of MIDS.entries()) { parent = front[i]; leaves.length = stems.length = 0;
-      for (const [p, q] of [[11.1, mid - 5.1], [mid + 5.1, plan(i).X1 - .05]]) { bed(p, PORCH - 1, q, PORCH - .06, .13, 1.1, 1.8); box(p, PORCH - 1.06, q, PORCH - .96, .3, kerb, kerb, 0, parent); }
+    /* along the verandah: a bed on both sides of the steps and a pot beside each end of them. The low edge is made so that it does not stop anyone */
+    bedsAt = ({ X0, X1, MID, D }) => { leaves.length = stems.length = 0; const step = D / 2 + 1;
+      for (const [p, q] of [[Math.max(11.1, X0 + .35), MID - step - .1], [MID + step + .1, X1 - .05]]) if (q - p > 1) { bed(p, PORCH - 1, q, PORCH - .06, .13, 1.1, 1.8); put(new T.Mesh(new T.BoxGeometry(q - p, .3, .1).toNonIndexed(), kerb), (p + q) / 2, .15, PORCH - 1.01); }
       many(big, leafMat, leaves.length, n => { const [x, y, z, t, s, u] = leaves[n]; o.position.set(x, y, z); o.rotation.set(R(.1, .55), Math.PI / 2 - t + R(-.4, .4), R(-.2, .2)); o.scale.setScalar(s); c.setHSL(R(.23, .28), R(.5, .65), R(.17, .27) + .07 * u); });
-      potted([[mid + 5.75, 38.4, .1, .62, .85, 'fern'], [mid - 5.75, 38.4, .1, .62, .85, 'fern']]); }
-    parent = everywhere; }
+      potted([[MID + step + .75, 38.4, .1, .62, .85, 'fern'], [MID - step - .75, 38.4, .1, .62, .85, 'fern']]); }; }
   const house = parent; parent = screen;                 // the bamboo and its beds go in their own group, with their own tick
   for (const [x0, z0, x1, z1] of rows) {
     const alongZ = z1 - z0 > x1 - x0, len = alongZ ? z1 - z0 : x1 - x0, path = x0 > 20 ? -1 : 1, mid = alongZ ? (x0 + x1) / 2 : (z0 + z1) / 2, from = alongZ ? z0 : x0;
@@ -158,8 +144,21 @@ export function buildMyHouse({ T, R, box, paint, plain, parent, screen, roof, lo
     many(tube, iron, bars.length, i => { const [p, q, w, col] = bars[i]; A.set(...p); B.set(...q); o.position.copy(A).add(B).multiplyScalar(.5); const l = A.distanceTo(B); o.quaternion.setFromUnitVectors(up, B.sub(A).normalize()); o.scale.set(w, l, w); c.set(col); });
     many(new T.TorusGeometry(.1, .022, 5, 10), iron, knots.length, i => { o.position.set(...knots[i]); o.rotation.set(Math.PI / 2, 0, 0); o.scale.setScalar(1.1); c.set('#8d9599'); }); }
 
-  /* grass blades of the lawns and joints */
-  { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); for (const [to, list] of [[everywhere, tufts], [front[0], own[0].tufts], [front[1], own[1].tufts]]) { parent = to; many(g, leafMat, list.length, i => { const [x, z, h, s] = list[i]; o.position.set(x, .07, z); o.rotation.set(0, s * 6.3, 0); o.scale.set(.32, h, .32); c.setHSL(.215 + .055 * s, .5, .17 + .15 * ((s * 7.3) % 1)); }).castShadow = false; } parent = everywhere; }
+  /* ---------- everything that moves when the house changes size: the front path, lawns, beds, pots, the paving of the lane beside Monu ---------- */
+  const blade = (() => { const P = [], N = []; for (let i = 0; i < 4; i++) { const t = i * 1.6 + .4, dx = Math.cos(t), dz = Math.sin(t), l = .35 + .12 * i; P.push(dx * .1 - dz * .035, 0, dz * .1 + dx * .035, dx * .1 + dz * .035, 0, dz * .1 - dx * .035, dx * l, 1 - .12 * i, dz * l); for (let k = 0; k < 3; k++) N.push(0, 1, 0); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); return g; })();
+  let garden = null;
+  rooms.front = cfg => { const p = plan(cfg), { X0, X1, MID, D } = p, step = D / 2 + 1, S0 = PORCH - 2.25, F = 47.25, keep = R, was = parent;
+    let seed = 99; R = (a, b) => a + (seed = seed * 16807 % 2147483647) / 2147483647 * (b - a);      // the same grass every time
+    if (garden) { garden.traverse(m => { if (m.isInstancedMesh) m.dispose(); else m.geometry?.dispose(); }); garden.removeFromParent(); }
+    garden = new T.Group(); house.add(garden); parent = garden; slabs.length = tufts.length = 0;
+    pave(13.5, 17.2, MID + 3, 22.4, { along: 'x' }); pave(MID - 3, 22.45, MID + 3, S0);
+    for (const q of [[13.5, .4 + BED + .05, L - .1, 17.15], [MID + 3.05, 17.15, L - .1, GHUR], [13.5, 22.45, MID - 3.05, 23.1], [9.05, 23.1, MID - 3.05, GHUR], [9.05, GHUR, MID - 3.05, S0], [MID + 3.05, GHUR, 38.23, S0], [9.05, S0, MID - step - .05, PORCH - 1.05], [MID + step + .05, S0, 38.23, PORCH - 1.05]]) lawn(...q);
+    if (X1 < 37.9) lawn(X1 + .05, PORCH - 1.05, 38.23, F - 1.05);
+    if (p.R >= 1) pave(X1 + .02, F - 1, 38.23, 99.2);                                   // the lane beside Monu
+    lay(slabs, look); bedsAt(p);
+    many(blade, leafMat, tufts.length, i => { const [x, z, h, s] = tufts[i]; o.position.set(x, .07, z); o.rotation.set(0, s * 6.3, 0); o.scale.set(.32, h, .32); c.setHSL(.215 + .055 * s, .5, .17 + .15 * ((s * 7.3) % 1)); }).castShadow = false;
+    parent = was; R = keep; };
+  rooms.front(START);
   return rooms;
 }

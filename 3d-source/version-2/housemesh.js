@@ -2,8 +2,8 @@
    every corner (bake.mjs), and once in the page, where those stored light values are put on the same corners. */
 import { buildHouse, plan, FL, RT, AXIS, ROW } from './house.js';
 
-export function houseMeshes(T, few = false, wide = false) {
-  const H = buildHouse(T, wide), { X, HR } = plan(wide), sets = new Map(), grids = [], { UV } = H;
+export function houseMeshes(T, few = false, cfg = undefined) {
+  const H = buildHouse(T, cfg), { X, HR } = plan(cfg), sets = new Map(), grids = [], { UV } = H;
   let seed = 4711; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, R = (a, b) => a + rnd() * (b - a);
   const set = k => { if (!sets.has(k)) sets.set(k, { key: k, pos: [], nrm: [], uv: [], shade: [], smp: [], idx: [] }); return sets.get(k); };
   const vert = (S, p, n, uv, shade, at) => { S.pos.push(p[0], p[1], p[2]); S.nrm.push(n[0], n[1], n[2]); S.uv.push(uv[0], uv[1]); S.shade.push(shade); S.smp.push(at[0], at[1], at[2]); return S.pos.length / 3 - 1; };
@@ -62,7 +62,7 @@ export function houseMeshes(T, few = false, wide = false) {
 
   /* brass dots where four floor tiles meet (2 ft tiles, lined up with the main door) */
   { const disc = (x, y, z, r, seg, n, S = set('brass')) => { const c = vert(S, [x, y, z], n, [x, z], 1, [x, y + .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + r * Math.cos(a), y, z + r * Math.sin(a)], n, [x, z], 1, [x, y + .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + (i + 1) % seg, c + 1 + i); };
-    for (const [x0, z0, x1, z1] of [[plan(wide).X0 + .75, ROW, HR, 98.5]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]); }
+    for (const [x0, z0, x1, z1] of [[plan(cfg).X0 + .75, ROW, HR, 98.5]]) for (let x = AXIS - 20; x < x1 - .15; x += 2) for (let z = ROW; z < z1 - .15; z += 2) if (x > x0 + .15 && z > z0 + .15) disc(x, FL + .006, z, .1, 10, [0, 1, 0]); }
   { for (const [x, y, z, r] of H.lamps) { const S = set(r ? 'lamp^' : 'lamp'); const seg = 14, c = vert(S, [x, y, z], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); for (let i = 0; i < seg; i++) { const a = i / seg * 6.2832; vert(S, [x + .2 * Math.cos(a), y, z + .2 * Math.sin(a)], [0, -1, 0], [0, 0], 1, [x, y - .1, z]); } for (let i = 0; i < seg; i++) S.idx.push(c, c + 1 + i, c + 1 + (i + 1) % seg); } }
 
   /* door leaves: in their own places, because they turn */
