@@ -443,8 +443,8 @@ for (const h of rooms.all) for (const s of h.H.solids) solids.push({ ...s, on: s
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], road: [[6, EYE, -9.5], [8, 6, 42]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[4.4, G + EYE, 96], [-9, 6.5, 80]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[30, FL + EYE, 95], [12, 6, 62]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
-const STAND = ['road', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
+const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], road: [[6, EYE, -9.5], [8, 6, 42]], entry: [[21.6, EYE, 24], [21.6, 6.4, 47]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[4.4, G + EYE, 96], [-9, 6.5, 80]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[30, FL + EYE, 95], [12, 6, 62]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const STAND = ['road', 'entry', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
 pending++; const man = makePerson({ T, scene, shadow: !touch, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
@@ -453,7 +453,7 @@ const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pi
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
 let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
-const START = { road: [6.2, -2.1, .03], lane: [4.4, 56.5, .06], yard: [2.6, 94.4, -2.25], balcony: [6.9, 72.5, -.55, 14], inside: [27.5, 90, -2.55], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
+const START = { road: [6.2, -2.1, .03], entry: [21.6, 30.5, 0], lane: [4.4, 56.5, .06], yard: [2.6, 94.4, -2.25], balcony: [6.9, 72.5, -.55, 14], inside: [27.5, 90, -2.55], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };
@@ -539,10 +539,10 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
     d.now += (want - d.now) * (1 - Math.exp(-6.5 * dt)); if (Math.abs(want - d.now) < .004) d.now = want; d.g.rotation.y = d.now * d.sign; moving = true; } return moving; }
 /* the eye gets used to the softer light inside */
 let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || y < 1 || y > 13.5) return 1.02;
-  return x > 9.2 && x < 33.8 && z > 47.7 && z < 98.8 ? INDOOR : (x > 4.75 && x <= 9.2 && z > 46.5 && z < 81.8) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
+  return x > 9.2 && x < 33.8 && z > 47.7 && z < 98.8 ? INDOOR : (x > 8.7 && x < 34.3 && z > 40 && z <= 47.7) || (x > 4.75 && x <= 9.2 && z > 46.5 && z < 81.8) || (x > -4 && x < 12.3 && z >= 98.8) ? 1.12 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
-  const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
+  const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
