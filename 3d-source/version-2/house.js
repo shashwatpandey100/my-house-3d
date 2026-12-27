@@ -10,6 +10,8 @@ export const TREE = [-4.5, 88];
 /* two forms. 0: an 8 ft lane beside Nikhil, half of it under the balcony, and a 4 ft lane beside Monu. 1: no lane beside Monu, 10 ft beside Nikhil, 3 ft of it
    under the balcony. X0 and X1 = the outside of the house, OV = width of the balcony, HR = inner side of the wall towards Monu */
 export const plan = wide => wide ? { X: 0, M: 0, X0: 10.75, X1: 38.25, OV: 3, HR: 37.5 } : { X: 0, M: 0, X0: 8.75, X1: 34.25, OV: 4, HR: 33.5 };
+/* left edges of the four front pillars: one at each corner, two that frame the door */
+export const pillarsAt = wide => { const { X0, X1 } = plan(wide), mid = (X0 + X1) / 2; return [X0 + .2, mid - 5.55, mid + 4.45, X1 - 1.25]; };
 /* the side towards the lane: pillars, between them a very big door in the middle and a very big window on each side */
 export const PILLARS = [[47.25, 48.65], [56.95, 58.35], [66.65, 68.05], [76.35, 77.75]];
 export const ALBEDO = { white: [.84, .835, .82], roofwhite: [.8, .8, .78], teak: [.4, .22, .1], dark: [.085, .085, .08], stone: [.2, .2, .2], granite: [.04, .04, .042], marble: [.78, .77, .74], oxide: [.27, .29, .23], wash: [.62, .63, .62], plinth: [.3, .3, .3], frame: [.85, .85, .84], iron: [.03, .03, .03], steel: [.5, .5, .5], brass: [.5, .36, .15], tile: [.5, .17, .07], plank: [.42, .16, .07], pitwall: [.42, .43, .42], land: [.34, .33, .22], leaf: [.09, .15, .05], pave: [.52, .51, .47], pebble: [.6, .57, .5], outside: [.75, .74, .72], glass: [0, 0, 0], lamp: [.9, .9, .9], blockwall: [.5, .49, .46], slab: [.1, .107, .115], blacktile: [.035, .037, .04], redbrick: [.33, .12, .075], chev: [.24, .24, .23], gravel: [.3, .3, .29], tread: [.36, .19, .08] };
@@ -89,22 +91,22 @@ export function buildHouse(T, wide = 0) {
   /* ----- the block of the house: empty inside, white, floor and ceiling only ----- */
   panel('plinth', 1, [X0, 0, Z0], [X1, B, Z1], [], { top: 'granite' }); floor('dark', XI, 48, HR, 98.5);
   const wall = (x0, z0, x1, z1, open = [], y0 = B, y1 = CE) => { const alongX = x1 - x0 > z1 - z0; panel('white', alongX ? 2 : 0, [x0, y0, z0], [x1, y1, z1], open.map(([s, e, lo, hi]) => [s, e, lo ? FL + lo : y0, FL + hi])); for (const [s, e, lo, hi, kind, o = {}] of open) fit(alongX, x0, z0, x1, z1, s, e, FL + lo, FL + hi, kind, o); };
-  wall(X0, Z0, X1, 48, [[wide ? 12.1 : 10.5, wide ? 17.3 : 16.5, 2.5, 9, 'win', { louvre: 1 }], [18.8, 24.3, 0, 9, 'main', { louvre: 1 }]]); wall(HR, 48, X1, 98.5); wall(wide ? X0 : 12.2, 98.5, X1, Z1); if (!wide) floor('dark', 9.5, 98.5, 12.2, Z1);      // the way from the hall to the dining place is open up to the ceiling: no frame, no wall over it
+  const MID = (X0 + X1) / 2, WIN = (X0 + MID - 4) / 2; wall(X0, Z0, X1, 48, [[WIN - 3, WIN + 3, 2.5, 10, 'win', { louvre: 1 }], [MID - 4, MID + 4, 0, 10, 'main', { louvre: 1 }]]); wall(HR, 48, X1, 98.5); wall(wide ? X0 : 12.2, 98.5, X1, Z1); if (!wide) floor('dark', 9.5, 98.5, 12.2, Z1);      // the way from the hall to the dining place is open up to the ceiling: no frame, no wall over it
   const P = PILLARS; wall(X0, 48, XI, wide ? 94.2 : Z1, [[P[0][1], P[1][0], 2, 10.6, 'win'], [P[1][1], P[2][0], 0, 10.6, 'pair'], [P[2][1], P[3][0], 2, 10.6, 'win'], [83, 87.2, 0, 9, 'door', { into: 1, hinge: 1 }], wide ? [88.6, 93.3, 2.6, 9, 'win'] : [89.8, 97, 2.6, 9, 'win']]);
   for (const [a, b] of P.slice(0, 3)) block('white', X0 - .6, G, a, X0, CE, b);
   /* one step up along the lane; in front of the courtyard door and under the dining roof the same */
-  block('stone', X0, B, 58.35, XI, FL, 66.65, { sides: 0 }); block('stone', 18.8, B, Z0, 24.3, FL, 48, { sides: 0 });
+  block('stone', X0, B, 58.35, XI, FL, 66.65, { sides: 0 }); block('stone', (X0 + X1) / 2 - 4, B, Z0, (X0 + X1) / 2 + 4, FL, 48, { sides: 0 });
   /* ----- verandah in front, after the photo: black tiles and steps, white square pillars with a black foot, wooden ceiling ----- */
   { const z0 = PORCH, low = 12.35, w = 1.1; panel('white', 1, [X0, 0, z0], [X1, B, Z0], [], { top: 'granite' }); floor('blacktile', X0, z0, X1, Z0); for (const [a, c, b, e] of [[X0 - .04, z0 - .05, X1 + .04, z0], [X0 - .04, z0, X0, Z0], [X1, z0, X1 + .04, Z0]]) trim('granite', a, FL - .22, c, b, FL + .004, e, { grain: 0 });
-    trim('granite', 16.5, .5, z0 - .05, 26.6, FL - .2, z0, { grain: 0 }); block('blacktile', 16.5, 0, z0 - 2.2, 26.6, .53, z0, { grain: 0 }); block('blacktile', 16.9, .53, z0 - 1.1, 26.2, .97, z0, { grain: 0 });
+    const MID = (X0 + X1) / 2; trim('granite', MID - 5, .5, z0 - .05, MID + 5, FL - .2, z0, { grain: 0 }); block('blacktile', MID - 5, 0, z0 - 2.2, MID + 5, .53, z0, { grain: 0 }); block('blacktile', MID - 4.6, .53, z0 - 1.1, MID + 4.6, .97, z0, { grain: 0 });
     /* four round white pillars with a black foot */
-    for (const x of wide ? [10.95, 16.97, 24.98, 31, 37] : [8.95, 16.97, 24.98, 33]) { const cx = x + w / 2, cz = z0 + .15 + w / 2, r = .58, H = low - FL;
+    for (const x of pillarsAt(wide)) { const cx = x + w / 2, cz = z0 + .15 + w / 2, r = .58, H = low - FL;
       lathes.push({ mat: 'white', x: cx, z: cz, y0: FL, prof: [[r, 0], [r, H]] }, { mat: 'granite', x: cx, z: cz, y0: FL, prof: [[r + .07, 0], [r + .07, .42], [r - .02, .42]] });
       solids.push({ x0: cx - r, y0: FL, z0: cz - r, x1: cx + r, y1: low, z1: cz + r, roof: 0 }); }
-    for (const [a, b] of [[X0, 18.8], [24.3, X1]]) trim('granite', a, FL, Z0 - .04, b, FL + .42, Z0, { grain: 0 });
+    for (const [a, b] of [[X0, MID - 4], [MID + 4, X1]]) trim('granite', a, FL, Z0 - .04, b, FL + .42, Z0, { grain: 0 });
     block('white', X0, low, z0, X1, CE, z0 + 1.3); block('white', X0, low, z0 + 1.3, X0 + 1.3, CE, Z0); block('white', X1 - 1.3, low, z0 + 1.3, X1, CE, Z0);      // beams on the pillars
     block('granite', X0 + 1.3, low + .62, z0 + 1.3, X1 - 1.3, low + .7, Z0, { free: 1 }); const n = 13, d = (Z0 - z0 - 1.3) / n; for (let i = 0; i < n; i++) trim('teak', X0 + 1.3, low + .54, z0 + 1.3 + i * d + .02, X1 - 1.3, low + .62, z0 + 1.3 + i * d + d, { tint: i });
-    for (const x of [13.5, 21.5, 29.5]) lamps.push([x, low + .53, 44.6]); }
+    for (const x of [MID - 8, MID, MID + 8]) lamps.push([x, low + .53, 44.6]); }
   /* dining place: a roof on two pillars in the inner corner, open to the courtyard on two sides */
   panel('plinth', 1, [-4, 0, Z1], [12.25, B, 108.75], [], { top: 'granite' }); floor('dark', -3.8, Z1, 12.2, 108.7);
   /* with the wide lane the hall and the dining place no longer meet at the corner, so a short roofed way joins them, open to the ceiling */
