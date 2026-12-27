@@ -110,15 +110,15 @@ export function buildHouse(T, wide = 0) {
   /* dining place: a roof on two pillars in the inner corner, open to the courtyard on two sides */
   panel('plinth', 1, [-4, 0, Z1], [12.25, B, 108.75], [], { top: 'granite' }); floor('dark', -3.8, Z1, 12.2, 108.7);
   /* with the wide lane the hall and the dining place no longer meet at the corner, so a short roofed way joins them, open to the ceiling */
-  if (wide) { panel('plinth', 1, [5.5, 0, 94], [XI, B, Z1], [], { top: 'granite' }); floor('dark', 5.7, 94.2, XI, Z1); lamps.push([8.2, CE - .01, 96.5]); }
+  if (wide) { panel('plinth', 1, [XB, 0, 94], [XI, B, Z1], [], { top: 'granite' }); floor('dark', XB + .2, 94.2, XI, Z1); }
   for (const z of [99.25, 107.35]) block('white', -4, FL, z, -2.7, CE, z + 1.35);
   panel('white', 0, [12.2, B, Z1], [12.25, CE, 108.75], [], { free: 1 }); panel('white', 2, [-2.7, B, 108.7], [12.2, CE, 108.75], [], { free: 1 });
 
   /* ----- roofs: over the house, 4 ft over the lane (the later balcony), over the dining place, and the bridge from the stairs ----- */
   const slab = (x0, z0, x1, z1, o = {}) => panel('white', 1, [x0, CE, z0], [x1, RT, z1], [], { ...up, top: 'roofwhite', ...o });
-  slab(X0, PORCH - .5, X1, 46.5); slab(X0, 46.5, X1, Z1); slab(XB, 46.5, X0, YARD); if (wide) slab(5.5, 93.9, X0, 98.75); slab(-4.5, 98.75, X0, Z1); slab(-4.5, Z1, 12.25, 108.75); slab(-5.2, 104.75, -4.5, 108.75);
+  slab(X0, PORCH - .5, X1, 46.5); slab(X0, 46.5, X1, Z1); slab(XB, 46.5, X0, 98.75); slab(-4.5, 98.75, X0, Z1); slab(-4.5, Z1, 12.25, 108.75); slab(-5.2, 104.75, -4.5, 108.75);
   const edge = (x0, z0, x1, z1) => block('iron', x0, CE - .12, z0, x1, RT + .1, z1, { ...up, free: 1, thin: 1 });      // slim black metal edge, as in the photo of the covered lane
-  edge(XB - .15, 46.35, XB, YARD); edge(XB, 46.35, X0 - .15, 46.5); edge(X0 - .15, PORCH - .5, X0, 46.5); edge(X0 - .15, PORCH - .65, X1 + .15, PORCH - .5); edge(X1, PORCH - .5, X1 + .15, Z1); edge(-4.65, 98.6, wide ? 5.35 : X0, 98.75); if (wide) { edge(5.35, 93.75, X0, 93.9); edge(5.35, 93.9, 5.5, 98.75); } edge(-4.65, 98.75, -4.5, 104.6); edge(-5.2, 104.6, -4.5, 104.75); edge(XB - .15, YARD, X0, YARD + .15);
+  edge(XB - .15, 46.35, XB, 98.6); edge(XB, 46.35, X0 - .15, 46.5); edge(X0 - .15, PORCH - .5, X0, 46.5); edge(X0 - .15, PORCH - .65, X1 + .15, PORCH - .5); edge(X1, PORCH - .5, X1 + .15, Z1); edge(-4.65, 98.6, XB, 98.75); edge(-4.65, 98.75, -4.5, 104.6); edge(-5.2, 104.6, -4.5, 104.75);
 
   /* ----- our own walls, faced on our side: grey stone blocks along the lane, long red bricks round the courtyard ----- */
   panel('blockwall', 0, [.75, G - .3, 34.3], [.83, 12.85, 77], [], { free: 1, grain: 0 });
@@ -149,9 +149,9 @@ export function buildHouse(T, wide = 0) {
   const rail = (x0, z0, x1, z1) => { const ax = x1 - x0 > z1 - z0, L = ax ? x1 - x0 : z1 - z0, q = { ...up, grain: 0 }, n = Math.round(L / .36), m = Math.max(1, Math.round(L / 5)); for (let i = 1; i < n; i++) { const t = L * i / n, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .024, RT + .1, z - .024, x + .024, RT + H - .05, z + .024, q); }
     for (let i = 0; i <= m; i++) { const t = L * i / m, x = ax ? x0 + t : x0, z = ax ? z0 : z0 + t; trim('iron', x - .065, RT, z - .065, x + .065, RT + H, z + .065, q); } const w = .09; ax ? trim('teak', x0, RT + H, z0 - w, x1, RT + H + .12, z0 + w, up) : trim('teak', x0 - w, RT + H, z0, x0 + w, RT + H + .12, z1, up);
     stop(Math.min(x0, x1) - .1, RT - .4, Math.min(z0, z1) - .1, Math.max(x0, x1) + .1, RT + 6.5, Math.max(z0, z1) + .1, 1); };
-  rail(-5.2, S1 + .2, -4.4, S1 + .2); { const x = XB + .15; rail(x, 46.65, x, 77.6); rail(x, 46.65, X0, 46.65); rail(x, 77.6, X0, 77.6); }
+  rail(-5.2, S1 + .2, -4.4, S1 + .2); { const x = XB + .15; rail(x, 46.65, x, 98.55); rail(x, 46.65, X0, 46.65); }
   /* low white wall round the roof, open where the bridge and the balcony meet it */
-  guard(X0, 46.45, X1, 46.85); guard(X1 - .4, 46.85, X1, Z1); guard(12.25, Z1 - .4, X1 - .4, Z1); if (wide) { guard(X0, 77.4, X0 + .4, 93.9); guard(5.5, 93.9, X0 + .4, 94.3); guard(5.5, 94.3, 5.9, 98.85); guard(-4.4, 98.85, 5.9, 99.25); } else { guard(X0, 77.4, X0 + .4, 98.75); guard(-4.4, 98.85, X0, 99.25); } guard(-4.4, 99.25, -4, S1 + .3); guard(-4, 108.35, 12.2, 108.75); guard(11.8, Z1 - .4, 12.25, 108.35);
+  guard(X0, 46.45, X1, 46.85); guard(X1 - .4, 46.85, X1, Z1); guard(12.25, Z1 - .4, X1 - .4, Z1); guard(-4.4, 98.85, XB, 99.25); guard(-4.4, 99.25, -4, S1 + .3); guard(-4, 108.35, 12.2, 108.75); guard(11.8, Z1 - .4, 12.25, 108.35);
 
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the
      brick. It rests on the two high walls and the dining roof, so no post stands in the courtyard; the rest of the courtyard has no roof ----- */
@@ -164,7 +164,7 @@ export function buildHouse(T, wide = 0) {
   block('granite', -13, G, 106.3, -4.5, G + .55, 106.5, { detail: 1 }); block('granite', -13, G, 106.5, -12.8, G + .55, ZB, { detail: 1 }); block('granite', -4.7, G, 106.5, -4.5, G + .55, ZB, { detail: 1 }); solids.push({ x0: -13, y0: G, z0: 106.3, x1: -4.5, y1: 8.2, z1: ZB, roof: 0, pane: 1 });
 
   /* ----- lights: small round ones in the ceilings, lanterns on the stone wall ----- */
-  for (let z = 50; z < 77; z += 4.6) lamps.push([X0 - OV / 2, CE - .01, z]); for (const x of wide ? [15.8, 24.5, 33.2] : [13.5, 21.5, 29.5]) for (let z = 52; z < 98; z += 8.4) lamps.push([x, CE - .01, z]); for (const x of [0, 6]) lamps.push([x, CE - .01, 104]);
+  for (let z = 50; z < 98; z += 4.6) lamps.push([X0 - OV / 2, CE - .01, z]); for (const x of wide ? [15.8, 24.5, 33.2] : [13.5, 21.5, 29.5]) for (let z = 52; z < 98; z += 8.4) lamps.push([x, CE - .01, z]); for (const x of [0, 6]) lamps.push([x, CE - .01, 104]);
   for (const z of [47, 57.6, 67.3]) { trim('iron', .83, 6.1, z - .22, 1.16, 6.2, z + .22, { grain: 0 }); trim('iron', .83, 7.4, z - .22, 1.16, 7.5, z + .22, { grain: 0 }); trim('warm', .86, 6.2, z - .17, 1.11, 7.4, z + .17, { grain: 0 }); for (const q of [-.2, .16]) trim('iron', 1.1, 6.2, z + q, 1.14, 7.4, z + q + .04, { grain: 0 }); }
   for (let z = 37; z < 77; z += 5.2) trim('warm', .98, G - .02, z - .13, 1.2, G, z + .13, { grain: 0 });
 
