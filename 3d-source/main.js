@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
+import { makeDaytime } from './daytime.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
 import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL } from './house.js';
 import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
@@ -89,10 +89,10 @@ const paddy = () => {
       vec3 wn = normalize(vec3(-rip.x, 1., -rip.y)); normal = normalize((viewMatrix * vec4(mix(vec3(0., 1., 0.), wn, wet), 0.)).xyz);`)
     .replace('#include <opaque_fragment>', `vec3 look = normalize(vec3(wp.x, ${WATER.toFixed(2)}, wp.y) - cameraPosition), back = reflect(look, wn); back.y = abs(back.y);
       vec2 cl = back.xz / (back.y + .25) * 1.6 + wp * .012; float cloud = smoothstep(.35, .75, .65 * sn(cl) + .35 * sn(cl * 2.7));
-      vec3 sky = mix(mix(vec3(.62, .68, .68), vec3(.3, .46, .62), smoothstep(.05, .8, back.y)), vec3(.78, .8, .8), .75 * cloud);
+      vec3 dayTint = fogColor / vec3(.651, .687, .68), sky = mix(mix(vec3(.62, .68, .68), vec3(.3, .46, .62), smoothstep(.05, .8, back.y)), vec3(.78, .8, .8), .75 * cloud);
       float mirror = .13 + .8 * pow(1. - max(dot(-look, wn), 0.), 3.);
       float strands = smoothstep(.3, .7, sn(wp * vec2(5., 2.5) + wn.xz * 30.)); sky = mix(sky, vec3(.13, .2, .06), (1. - bare) * (.25 + .4 * strands));   // rice mirrored in the water
-      outgoingLight = mix(outgoingLight, sky, wet * mirror * (.55 + .45 * bare));
+      outgoingLight = mix(outgoingLight, sky * dayTint, wet * mirror * (.55 + .45 * bare));
       #include <opaque_fragment>`); };
   return m;
 };
@@ -412,8 +412,9 @@ into = world;
 
 /* ---------- morning light ---------- */
 const dir = az => { const a = (az - FRONT_BEARING) * Math.PI / 180; return [Math.sin(a), -Math.cos(a)]; };
-{ const [x, z] = dir(104), s = new T.DirectionalLight('#fff0d6', 3); s.position.set(x * 170 + 5, 130, z * 170 + 60); s.target.position.set(5, 0, 60); s.castShadow = true; s.shadow.mapSize.set(4096, 4096);
-  Object.assign(s.shadow.camera, { left: -125, right: 125, top: 115, bottom: -115, near: 20, far: 480 }); s.shadow.bias = -.0004; s.shadow.normalBias = .12; scene.add(s, s.target, new T.HemisphereLight('#dfeaf2', '#a39576', 1.55)); }
+const hemi = new T.HemisphereLight('#dfeaf2', '#a39576', 1.55), s = new T.DirectionalLight('#fff0d6', 3);
+{ const [x, z] = dir(104); s.position.set(x * 170 + 5, 130, z * 170 + 60); s.target.position.set(5, 0, 60); s.castShadow = true; s.shadow.mapSize.set(4096, 4096);
+  Object.assign(s.shadow.camera, { left: -125, right: 125, top: 115, bottom: -115, near: 20, far: 480 }); s.shadow.bias = -.0004; s.shadow.normalBias = .12; scene.add(s, s.target, hemi); }
 
 /* ---------- labels ---------- */
 const tags = [];                       // sizes and names are page elements, so the scene behind them can be blurred like the menu
@@ -529,7 +530,7 @@ canvas.addEventListener('wheel', e => { if (!look) return; e.preventDefault(); a
 ctl.addEventListener('change', () => draw());
 
 /* ---------- draw only when something changes ---------- */
-let queued = false, stale = true;       // stale = shadows must be worked out again
+let queued = false, stale = true, day = null;       // stale = shadows must be worked out again
 function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
 const N = dir(0), to = new T.Vector3();
 const walls = solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2);      // posts and trunks are too thin to hide a label
@@ -546,8 +547,8 @@ function swing(dt) { let moving = false; for (const d of rooms.now.doors) { cons
 let glow = 1.02; const INDOOR = 1.5, brightness = () => { const { x, y, z } = look && third ? { x: me.x, y: me.feet + EYE, z: me.z } : cam.position; if (!mine.visible || !roof.visible || y < 1.5) return 1.02; const X = rooms.now.X, up = y > 14, R = up ? 32.6 : 32 + X; if (up && !rooms.upper) return 1.02;
   const inn = (x > 7 && x < R && z > 57.6 && z < 84.1) || (x > -1.6 && x < (up ? 32.6 : 38.6) && z >= 84.1 && z < 99.5) || (x > -1.6 && x < 12.5 && z >= 99.5 && z < 109) || (x > 17.4 + X && x < 32 + X && z > 47.6 && z <= 57.6); if (y > 26.5 && !(x > 24 && z < 57.8)) return 1.02; return inn ? INDOOR : !up && x > 6.5 && x <= 17.4 + X && z > 47 && z <= 57.6 ? 1.2 : 1.02; };
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
-let mirrored = false; function mirror() { mirrored = true; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const e = pm.fromCubemap(rt.texture).texture; rt.dispose(); return e; };
-  const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'skyglass', 'frame', 'steel', 'alu'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); draw(); }
+let mirrored = false, shots = []; function mirror() { mirrored = true; const old = shots; shots = []; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const out = pm.fromCubemap(rt.texture); rt.dispose(); shots.push(out); return out.texture; };
+  const inn = shot(14.6, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = ['glass', 'skyglass', 'frame', 'steel', 'alu'].includes(n) ? out : inn; m.envMapIntensity = n === 'glass' ? 1.3 : 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
 function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
@@ -567,6 +568,7 @@ function frame(now) {
   cam.updateMatrixWorld(); hideBlocked(); placeTags();
   const f = new T.Vector3().setFromMatrixColumn(cam.matrix, 0), r = [f.x, f.z], fw = [f.z, -f.x];
   $('#needle').style.transform = `rotate(${Math.atan2(N[0] * r[0] + N[1] * r[1], N[0] * fw[0] + N[1] * fw[1])}rad)`;
+  day?.follow(cam);
   renderer.shadowMap.needsUpdate = stale; stale = !!pending;
   renderer.render(scene, cam); if (!pending && !mirrored) mirror(); document.body.dataset.ready = pending ? '' : 'yes';
 }
@@ -574,5 +576,7 @@ function size() {
   const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   if (view) go(view, true); draw();
 }
+/* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
+day = makeDaytime({ scene, dir, sun: s, hemi, rooms, changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 addEventListener('resize', size); size(); go('corner', true);
 window.__go = k => go(k, true);

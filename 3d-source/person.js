@@ -7,6 +7,7 @@ const STRIDE = { walk: 339.96 * UNIT, run: 655.42 * UNIT };                     
 const AIR = [.5, 1.1], LAND = 1.55;                                                  // seconds of the jump clip: feet off the ground, back on it, upright again
 export const GAIT = [7, 20];                                                         // feet per second, walking and running: brisk, but the steps still look right
 
+import { LIGHT } from './daytime.js';
 export function makePerson({ T, scene, shadow, probe, ready }) {
   const body = new T.Group(); body.visible = false; scene.add(body);
   const glow = { value: 1 }; let mix = null, act = {}, phase = 0, run = 0, go = 0, air = 0, jump = 0, dir = 0, tilt = 0, seen = 1;
@@ -17,7 +18,7 @@ export function makePerson({ T, scene, shadow, probe, ready }) {
     const m = g.scene; m.scale.multiplyScalar(UNIT); body.add(m); mix = new T.AnimationMixer(m);
     m.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.raycast = () => {}; const q = o.material; q.roughness = o.material.name === 'Shoes' ? .6 : .88; q.metalness = 0; if (q.map) q.map.anisotropy = 4; q.shadowSide = T.FrontSide;
       if (q.name === 'Hair') { q.alphaTest = .45; q.transparent = false; q.side = T.DoubleSide; }
-      q.onBeforeCompile = s => { s.uniforms.glow = glow; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float glow;').replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace(/(irradiance \+= getHemisphereLightIrradiance\([^;]*);/, '$1 * glow;')); }; q.customProgramCacheKey = () => 'person'; });
+      q.onBeforeCompile = s => { s.uniforms.glow = glow; s.uniforms.fill = LIGHT.fill; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float glow; uniform vec3 fill;').replace('#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replace(/(irradiance \+= getHemisphereLightIrradiance\([^;]*);/, '$1 * glow + fill;')); }; q.customProgramCacheKey = () => 'person'; });
     for (const a of g.animations) { const x = act[a.name] = mix.clipAction(a); x.play(); x.paused = true; x.setEffectiveWeight(a.name === 'idle' ? 1 : 0); } mix.update(0); ready();
   }, e => console.error('person did not load', e));
 

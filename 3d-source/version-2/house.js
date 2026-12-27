@@ -97,7 +97,10 @@ export function buildHouse(T, wide = 0) {
   /* ----- verandah in front, after the photo: black tiles and steps, white square pillars with a black foot, wooden ceiling ----- */
   { const z0 = PORCH, low = 12.35, w = 1.1; panel('white', 1, [X0, 0, z0], [X1, B, Z0], [], { top: 'granite' }); floor('blacktile', X0, z0, X1, Z0); for (const [a, c, b, e] of [[X0 - .04, z0 - .05, X1 + .04, z0], [X0 - .04, z0, X0, Z0], [X1, z0, X1 + .04, Z0]]) trim('granite', a, FL - .22, c, b, FL + .004, e, { grain: 0 });
     trim('granite', 16.5, .5, z0 - .05, 26.6, FL - .2, z0, { grain: 0 }); block('blacktile', 16.5, 0, z0 - 2.2, 26.6, .53, z0, { grain: 0 }); block('blacktile', 16.9, .53, z0 - 1.1, 26.2, .97, z0, { grain: 0 });
-    for (const x of wide ? [10.95, 16.97, 24.98, 31, 37] : [8.95, 16.97, 24.98, 33]) { block('white', x, FL, z0 + .15, x + w, low, z0 + .15 + w); const t = .035; for (const [a, c, b, e] of [[x - t, z0 + .15 - t, x + w + t, z0 + .15], [x - t, z0 + .15 + w, x + w + t, z0 + .15 + w + t], [x - t, z0 + .15, x, z0 + .15 + w], [x + w, z0 + .15, x + w + t, z0 + .15 + w]]) trim('granite', a, FL, c, b, FL + .42, e, { grain: 0 }); }
+    /* four round white pillars with a black foot */
+    for (const x of wide ? [10.95, 16.97, 24.98, 31, 37] : [8.95, 16.97, 24.98, 33]) { const cx = x + w / 2, cz = z0 + .15 + w / 2, r = .58, H = low - FL;
+      lathes.push({ mat: 'white', x: cx, z: cz, y0: FL, prof: [[r, 0], [r, H]] }, { mat: 'granite', x: cx, z: cz, y0: FL, prof: [[r + .07, 0], [r + .07, .42], [r - .02, .42]] });
+      solids.push({ x0: cx - r, y0: FL, z0: cz - r, x1: cx + r, y1: low, z1: cz + r, roof: 0 }); }
     for (const [a, b] of [[X0, 18.8], [24.3, X1]]) trim('granite', a, FL, Z0 - .04, b, FL + .42, Z0, { grain: 0 });
     block('white', X0, low, z0, X1, CE, z0 + 1.3); block('white', X0, low, z0 + 1.3, X0 + 1.3, CE, Z0); block('white', X1 - 1.3, low, z0 + 1.3, X1, CE, Z0);      // beams on the pillars
     block('granite', X0 + 1.3, low + .62, z0 + 1.3, X1 - 1.3, low + .7, Z0, { free: 1 }); const n = 13, d = (Z0 - z0 - 1.3) / n; for (let i = 0; i < n; i++) trim('teak', X0 + 1.3, low + .54, z0 + 1.3 + i * d + .02, X1 - 1.3, low + .62, z0 + 1.3 + i * d + d, { tint: i });
