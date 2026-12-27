@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { makeDaytime } from './daytime.js'; import { nightLights } from './nightlights.js'; import { makeWalker, EYE, JUMP } from './walk.js'; import { makePerson, GAIT } from './person.js';
 import { homeKit, buildHomes, buildGarden } from './homes.js'; import { buildMyHouse, GHUR } from './myhouse.js'; import { FL, G, START as SIZE, plan } from './house.js';
-import TABLE from './light-table.json'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
+import { join, squares, twoShadows, sharpness } from './fast.js'; import TABLE from './light-table.json'; import brickURL from './tex/brick.jpg'; import roofURL from './tex/roof.jpg';
 import barkURL from './tex/bark.jpg'; import barkNormalURL from './tex/barkn.jpg'; import leavesURL from './tex/leaves.webp';
 import treeA from './tex/treeA.bin'; import treeB from './tex/treeB.bin'; import TREES from './tex/trees.json';
 import precastURL from './tex/precast.jpg'; import sandURL from './tex/sand.webp'; import sandNormalURL from './tex/sandn.webp';
@@ -34,11 +34,14 @@ Object.assign(T.ShaderChunk, {
     gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(fogNear, fogFar, fogD));
     /* mist lying behind Monu's plot, behind the house next to Golu and along that house's right side: it thickens slowly, in uneven patches,
        is thinner higher up, and never hides things completely */
+    if ((q.x > 30. && q.y > 88.) || (q.x < -33. && q.y > 80.) || q.x < -73.) {
     float puff = .6 * fn(q * .045 + 5.) + .28 * fn(q * .11) + .12 * fn(q * .27); vec2 w = q + 16. * (vec2(puff, fn(q * .05 + 30.)) - .5);
     float deepM = inner(w.x - 39., w.y - 97.), deepG = inner(-42. - w.x, w.y - 89.), deepR = -82. - 30. * (1. - smoothstep(44., 66., w.y)) - w.x;
     float mist = 1. - exp(-max(0., deepM) / 11. - max(0., deepG) / 7.5 - max(0., deepR) / 13.);
-    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mist * (.66 + .3 * puff) * (1. - .3 * smoothstep(3., 22., vFogY)));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, mist * (.66 + .3 * puff) * (1. - .3 * smoothstep(3., 22., vFogY))); }
   #endif` });
+/* what lies completely inside the haze has only its colour, so the rest is skipped */
+T.ShaderChunk.clipping_planes_fragment = '#ifdef USE_FOG\n if (length(vFogXZ - vec2(10., 54.)) > fogFar + 10.5) { gl_FragColor = vec4(fogColor, 1.); return; }\n#endif\n' + T.ShaderChunk.clipping_planes_fragment;
 const scene = new T.Scene();
 scene.background = new T.Color('#d3d8d7'); scene.fog = new T.Fog('#d3d8d7', 74, 155);
 const cam = new T.PerspectiveCamera(42, 1, 1, 1500);
@@ -66,8 +69,8 @@ const sand = (r, g, b) => {
       sandC *= .86 + .16 * sn(vMapUv * .22) + .12 * sn(vMapUv * .8 + 7.); sandC = mix(sandC, sandC * vec3(1.05, 1., .92), sn(vMapUv * .3 + 20.));
       diffuseColor.rgb *= sandC;`)
     .replace('#include <normal_fragment_maps>', `vec3 nA = texture2D(normalMap, pA).xyz * 2. - 1., nB = texture2D(normalMap, pB).xyz * 2. - 1.; nB.xy = nB.xy * TURN;
-      vec3 mapN = mix(nA, nB, mx); mapN.xy *= normalScale; float e = .03, b0 = bumps(vMapUv);
-      mapN.xy -= .1 * vec2(bumps(vMapUv + vec2(e, 0.)) - b0, bumps(vMapUv + vec2(0., e)) - b0) / e; normal = normalize(tbn * mapN);`); };
+      vec3 mapN = mix(nA, nB, mx); mapN.xy *= normalScale; float keen = 1. - smoothstep(.03, .07, length(fwidth(vMapUv)));
+      if (keen > 0.) { float e = .03, b0 = bumps(vMapUv); mapN.xy -= keen * .1 * vec2(bumps(vMapUv + vec2(e, 0.)) - b0, bumps(vMapUv + vec2(0., e)) - b0) / e; } normal = normalize(tbn * mapN);`); };
   return m;
 };
 /* Flooded field: real mud (same scan) that shows through in raised patches, muddy water elsewhere that mirrors the sky */
@@ -134,10 +137,10 @@ const village = () => {
       float kz = wp.y + 9.35 + .25 * (fn(vec2(wp.x * .5, 2.)) - .5), kerb = smoothstep(.44, .37, abs(kz) + .14 * small) * smoothstep(.3, .38, fn(vec2(wp.x * .28, 8.)) + .15 * mid);
       soil = mix(soil, vec3(.36, .34, .28) * (.8 + .25 * fine) * (.8 + .35 * mid), kerb * .9);
       diffuseColor.rgb = mix(soil, road, laid);`)
-    .replace('#include <normal_fragment_maps>', `vec3 up = vec3(0., 1., 0.); float eps = .012, j0 = gapN; vec4 bx = block(rp + vec2(eps, 0.)), by = block(rp + vec2(0., eps));
+    .replace('#include <normal_fragment_maps>', `vec3 up = vec3(0., 1., 0.); normal = normalize((viewMatrix * vec4(up, 0.)).xyz); if (crisp > 0.) { float eps = .012, j0 = gapN; vec4 bx = block(rp + vec2(eps, 0.)), by = block(rp + vec2(0., eps));
       vec2 sl = vec2(joint(bx) - j0, joint(by) - j0) * .5 + (vec2(id, id2) - .5) * .13; if (!side) sl = sl.yx;
       vec2 rough = vec2(fn(wp * 9. + vec2(.2, 0.)) - fn(wp * 9.), fn(wp * 9. + vec2(0., .2)) - fn(wp * 9.)) * mix(1.1, .25, laid);
-      normal = normalize((viewMatrix * vec4(normalize(up - vec3(sl.x, 0., sl.y) * laid * crisp - vec3(rough.x, 0., rough.y) * crisp), 0.)).xyz);`); };
+      normal = normalize((viewMatrix * vec4(normalize(up - vec3(sl.x, 0., sl.y) * laid * crisp - vec3(rough.x, 0., rough.y) * crisp), 0.)).xyz); }`); };
   return m;
 };
 const aniso = renderer.capabilities.getMaxAnisotropy();
@@ -204,6 +207,7 @@ function rod(a, b, r, mat, parent = world) {
   m.position.copy(A).add(B).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), B.clone().sub(A).normalize()); m.castShadow = true; parent.add(m); return m;
 }
 
+const plots = [];      // squares of plants; the further from the eye, the simpler the leaves
 /* ---------- ground, road and farms ---------- */
 flat(rect(-125, -1, 89, 400), M.soil, -.06); flat(rect(-116, -.2, -19.4, 12.5), M.village, -.035);
 /* the road runs straight along the front and on past Monu's plot; at his corner a second road branches off to the back */
@@ -211,7 +215,7 @@ const arc = (cx, cz, rad, a0, a1) => Array.from({ length: 13 }, (_, i) => { cons
 flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [100.6, 700], [88.3, 700], ...arc(86, 2.3, 2.3, 0, -90), [-700, 0]], M.village, -.02);
 /* ---------- rice fields: flooded mud, low earth ridges between the fields, young rice in rows ---------- */
 { const keep = seed; seed = 4242;      // own random numbers, so nothing else in the scene moves
-  const FAR = 150;
+  const FAR = 143;
   flat(rect(-700, -700, 700, 700), M.paddy, WATER);
   /* rounded earth ridges with grass on them */
   const ridges = [[[-160, -12.3], [175, -12.3]], [[175, 3], ...arc(104.6, 7, 4, -90, -180), [100.6, 190]], [[-160, -62], [170, -62]], [[-160, -118], [170, -118]], [[-66, -130], [-66, -12.3]], [[48, -130], [48, -12.3]], [[128, -130], [128, -12.3]], [[128, 3], [128, 40]], [[100.6, 40], [175, 40]], [[100.6, 104], [175, 104]]];
@@ -243,10 +247,11 @@ flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [10
   };
   const leafy = new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .75 });
   leafy.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal);'); };
-  const near = bunch(19, .028), far = bunch(9, .055), weed = bunch(9, .03), o = new T.Object3D(), c = new T.Color();
-  const plant = (geo, list, shadow) => { if (!list.length) return; const im = new T.InstancedMesh(geo, leafy, list.length);
+  const near = bunch(19, .028), far = bunch(9, .055), weed = bunch(9, .03), after = seed, thin = bunch(5, .1), thinWeed = bunch(4, .065), o = new T.Object3D(), c = new T.Color();
+  seed = after;      // the two simplest bunches are extra: the random numbers go on as if they were not there
+  const plant = (geo, whole, shadow) => { for (const list of squares(whole, 44)) { const im = new T.InstancedMesh(geo, leafy, list.length);
     list.forEach(([x, y, z, h, w, hue, sat, lit], i) => { o.position.set(x, y, z); o.rotation.set(R(-.1, .1), R(0, 6.3), R(-.1, .1)); o.scale.set(w, h, w); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.setHSL(hue, sat, lit)); });
-    im.castShadow = shadow; im.receiveShadow = true; im.raycast = () => {}; world.add(im); };
+    im.castShadow = shadow; im.receiveShadow = true; im.raycast = () => {}; im.computeBoundingSphere(); im.userData.steps = geo === near ? [[45, near], [105, far], [1e9, thin]] : geo === far ? [[90, far], [1e9, thin]] : [[70, weed], [1e9, thinWeed]]; plots.push(im); world.add(im); } };
   const away = (x, z) => Math.hypot(x - 10, z - 54);
   const inField = (x, z) => z < -15.2 || (x > 103.5 && z > 5.9);
   /* x0, z0, x1, z1, height of the rice, colour */
@@ -258,7 +263,7 @@ flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [10
       if (d > FAR || !inField(px, pz) || rnd() < .015) continue;
       const edge = gap(px, pz); if (edge < 1) continue;
       const patch = .5 + .5 * Math.sin(px * .09 + 1.3 * Math.sin(pz * .07)) * Math.sin(pz * .11 + x0), h = tall * (.86 + .2 * patch) * R(.86, 1.14) * Math.min(1, .55 + (edge - 1) * .9);   // shorter beside open water
-      (d < 122 ? a : b).push([px, WATER - .05, pz, h, h * R(.72, .95), hue + .02 * patch + R(-.012, .012), R(.64, .78), R(.23, .32)]);
+      (d < 100 ? a : b).push([px, WATER - .05, pz, h, h * R(.72, .95), hue + .02 * patch + R(-.012, .012), R(.64, .78), R(.23, .32)]);
     }
     plant(near, a, true); plant(far, b, false);
   }
@@ -274,7 +279,7 @@ flat([[-700, -12.3], [700, -12.3], [700, 3], ...arc(104.6, 7, 4, -90, -180), [10
     if (i % 4 === 0) { const a = R(61, 87), b = R(2, 32); if (rnd() < bushy(a, b) - .1) weedAt(a, b, 1); }
     if (i % 3 === 0) { const a = R(-90, 140), b = -4.6 + 3 * Math.sin(R(-1.4, 1.4)); if (bushy(a * 1.4 + 9, b) > .66) sprout.push([a, -.03, b, R(.06, .16), R(.15, .32), R(.21, .27), .55, R(.2, .3)]); }
   }
-  const low = list => list.filter(([x, , z]) => away(x, z) < 145);
+  const low = list => list.filter(([x, , z]) => away(x, z) < 138);
   plant(weed, low(weeds), true); plant(weed, low(sprout), false);
   seed = keep;
 }
@@ -445,17 +450,17 @@ houseSolids();
 const me = makeWalker(solids, WATER);
 
 /* ---------- views ---------- */
-const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], road: [[6, EYE, -9.5], [8, 6, 42]], entry: [[21.6, EYE, 24], [21.6, 6.4, 47]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[30, FL + EYE, 95], [12, 6, 62]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
-const STAND = ['road', 'entry', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
+const VIEWS = { corner: [[-50, 62, -36], [6, 3, 62]], top: [[8, 165, 60.1], [8, 0, 60]], entry: [[21.6, EYE, 24], [21.6, 6.4, 47]], lane: [[4.2, G + EYE, 48.5], [5.2, 6, 78]], yard: [[5.5, G + EYE, 80], [-12, 6.5, 104]], balcony: [[6.9, 14 + EYE, 73], [-6, 11, 88]], inside: [[30, FL + EYE, 95], [12, 6, 62]], around: [[6.3, EYE, 3], [7.5, 6, 40]], back: [[-62, 60, 128], [2, 4, 74]], homes: [[-27, 38, -30], [-38, 0, 58]] };
+const STAND = ['entry', 'lane', 'yard', 'balcony', 'inside', 'around'];      // eye-level views: you stand on the ground and can walk, the other views circle around the land
 const held = new Set(), tapped = new Set(), touch = matchMedia('(pointer:coarse)').matches; let push = [0, 0], hintTimer = 0;      // keys held down, thumb circle position
-pending++; const man = makePerson({ T, scene, shadow: !touch, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
+pending++; const man = makePerson({ T, scene, shadow: false, probe: rooms.probe, ready: () => { pending--; if (look && third) { pace(0, 0, 0); follow(); } stale = true; draw(); } });
 const hint = on => { clearTimeout(hintTimer); $('#hint').hidden = !on; if (on) hintTimer = setTimeout(() => { $('#hint').hidden = true; }, 9000); };
-let fly = null, view = 'corner', look = false, spin = false, yaw = 0, pitch = 0, last = 0;
+let fly = null, view = 'corner', look = false, yaw = 0, pitch = 0, last = 0;
 const face = () => { ctl.target.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(20).add(cam.position); cam.lookAt(ctl.target); };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* the person seen from behind: the camera follows level with the top of his head, and comes closer when a wall or ceiling is in the way */
-let third = true, reach = 7.5, back = 7.5, awake = 0, sunlit = true, beats = 0; const HEAD = 5.9;
-const START = { road: [6.2, -2.1, .03], entry: [21.6, 30.5, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [27.5, 90, -2.55], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
+let third = true, reach = 7.5, back = 7.5, awake = 0; const HEAD = 5.9;
+const START = { entry: [21.6, 30.5, 0], lane: [4.4, 56.5, .06], yard: [3, 88.5, -.8], balcony: [6.9, 70.5, -.42, 14], inside: [27.5, 90, -2.55], around: [6.3, 10, .03] };      // where he stands in each view: x, z, direction, height
 const room = () => { const c = Math.cos(pitch), p = [me.x, me.feet + HEAD, me.z], d = [-Math.sin(yaw) * c, -Math.sin(pitch), -Math.cos(yaw) * c], r = .35; let far = d[1] < 0 ? Math.min(reach, (HEAD - .5) / -d[1]) : reach;
   for (const s of walls) { let t0 = 0, t1 = far; const lo = [s.x0, s.y0, s.z0], hi = [s.x1, s.y1, s.z1]; for (let k = 0; k < 3 && t0 < t1; k++) { const v = d[k] || 1e-9, a = (lo[k] - r - p[k]) / v, b = (hi[k] + r - p[k]) / v; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t0 < t1 && s.on()) far = t0; }
   return Math.max(.3, far); };
@@ -494,22 +499,20 @@ const nudge = () => { if (!look) return; const high = me.feet > 13 ? 14.1 : 0, s
     return !solids.some(s => s.on() && s.x0 < x + .8 && s.x1 > x - .8 && s.z0 < z + .8 && s.z1 > z - .8 && s.y1 > me.feet + .9 && s.y0 < me.feet + 5.5); }, { x, z } = me;
   if (me.feet > 1.7 && !high) return; search: for (let q = 0; q < 9; q += .4) for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8; if (spot(x + q * Math.cos(a), z + q * Math.sin(a))) break search; } if (third) { if (fly) arrive(); pace(0, 0, 0); back = reach; } stand(); };
 
-/* how much daylight gets in, worked out beforehand for every half foot (t_table.mjs) */
-const amount = ({ L, R, B }) => { const v = TABLE[`${L}_${R}_${B}`]; $('#light').textContent = v ? `Daylight inside ${v[0]}% · Monu half ${v[1]}% (under 2% = bulb needed by day)` : ''; };
-amount(houseSize);
+/* how much daylight gets in, worked out beforehand for every half foot (light-table.mjs) */
+const amount = ({ L, R, B, C }) => { const v = TABLE[`${L}_${R}_${B}_${C}`]; $('#light').textContent = v ? `Daylight inside ${v[0]}% · Monu half ${v[1]}% (under 2% = bulb needed by day)` : ''; };
 const resize = async next => { houseSize = next; amount(next); const note = $('#busy'), t = setTimeout(() => { note.textContent = 'Updating 3D…'; }, 120);
   try { if (!(await rooms.set(next))) { if (houseSize === next) note.textContent = ''; return; } } catch (e) { console.error(e); if (houseSize === next) { houseSize = rooms.size; showSize(); note.textContent = 'That size did not work, so the last one stays'; } return; } finally { clearTimeout(t); }
   rooms.front(next); day?.lampsAt(nightLights(next, mine)); houseSolids(); walls = bigWalls(); leaves = doorLeaves(); note.textContent = ''; nudge(); mirrored = false; stale = true; draw(); };
 const showSize = () => { const { L, R, B, C } = houseSize; $('#sL').value = L; $('#sR').value = R; $('#sB').checked = !!B; $('#sC').checked = !!C; $('#vL').textContent = L + ' ft'; $('#vR').textContent = R + ' ft'; amount(houseSize); };      // the menu always says what is on the screen
 const sliders = () => ({ L: +$('#sL').value, R: +$('#sR').value, B: +$('#sB').checked, C: +$('#sC').checked });
 for (const [id, label] of [['#sL', '#vL'], ['#sR', '#vR']]) { $(id).oninput = () => { $(label).textContent = $(id).value + ' ft'; resize(sliders()); }; $(id).onchange = () => $(id).blur(); }      // let go of the slider, so the arrow keys walk again
-$('#sB').onchange = $('#sC').onchange = () => resize(sliders());
+$('#sB').onchange = $('#sC').onchange = () => resize(sliders()); showSize();
 const LAYERS = { sizes, names, trees, shed, mine };
 document.querySelectorAll('[data-layer]').forEach(i => i.onchange = () => { if (i.dataset.layer === 'monu') { monuLater.visible = i.checked; monuNow.visible = !i.checked; } else LAYERS[i.dataset.layer].visible = i.checked; grey.visible = !mine.visible; bamboo.visible = mine.visible; for (const e of document.querySelectorAll('#sizing input')) e.disabled = !mine.visible; stale = true; draw(); });
 const free = () => { fly = null; view = null; document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', false)); };
 ctl.addEventListener('start', free);
 $('#third').onchange = e => person(e.target.checked);
-$('#spin').onchange = e => { spin = e.target.checked; last = 0; draw(); };
 
 /* ---------- on the ground: walk with the keys or the thumb circle, look by dragging or, after a click, by just moving the mouse ---------- */
 const KEYS = { KeyW: 'ahead', ArrowUp: 'ahead', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', KeyD: 'right', ArrowLeft: 'turnL', ArrowRight: 'turnR', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
@@ -545,7 +548,10 @@ ctl.addEventListener('change', () => draw());
 
 /* ---------- draw only when something changes ---------- */
 let queued = false, stale = true, day = null;       // stale = shadows must be worked out again
+const thinOut = () => { const e = cam.position; for (const m of [...plots, ...rooms.plants]) { const b = m.boundingSphere, c = b.center, d = Math.hypot(e.x - c.x, e.y - c.y, e.z - c.z) - b.radius; const u = m.userData; if (u.steps) { const g = u.steps.find(q => d < q[0])[1]; if (m.geometry !== g) m.geometry = g; } else m.count = Math.ceil(u.all * u.share.find(q => d < q[0])[1]); } };
 function draw() { if (!queued) { queued = true; requestAnimationFrame(frame); } }
+let rest = 0, calmly = false; const breathe = () => { clearTimeout(rest); rest = setTimeout(() => { calmly = true; draw(); }, 40); };      // breathing needs only a few pictures a second
+const shadows = twoShadows({ T, renderer, light: s, body: man.body }), full = () => Math.min(devicePixelRatio, 2), sharp = sharpness({ renderer, full, redraw: () => draw() });
 const N = dir(0), to = new T.Vector3();
 const bigWalls = () => solids.filter(s => s.pane || Math.max(s.x1 - s.x0, s.z1 - s.z0) > 2); let walls = bigWalls();      // posts and trunks are too thin to hide a label
 const crosses = (s, a, d) => { let t0 = 0, t1 = 1; for (const [p, v, lo, hi] of [[a.x, d.x, s.x0, s.x1], [a.y, d.y, s.y0, s.y1], [a.z, d.z, s.z0, s.z1]]) { const u = (lo - p) / (v || 1e-9), w = (hi - p) / (v || 1e-9); t0 = Math.max(t0, Math.min(u, w)); t1 = Math.min(t1, Math.max(u, w)); } return t0 < t1; };
@@ -563,33 +569,35 @@ let glow = 1.02; const INDOOR = 1.32, brightness = () => { const { x, y, z } = l
 /* what the shiny floors and the glass reflect: the scene itself, photographed once from inside and once from outside */
 let mirrored = false, shots = []; function mirror() { mirrored = true; const old = shots; shots = []; const pm = new T.PMREMGenerator(renderer), shot = (x, y, z) => { const rt = new T.WebGLCubeRenderTarget(256, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter }), cc = new T.CubeCamera(.2, 400, rt); cc.position.set(x, y, z); scene.add(cc); cc.updateMatrixWorld(true); cc.update(renderer, scene); scene.remove(cc); const out = pm.fromCubemap(rt.texture); rt.dispose(); shots.push(out); return out.texture; };
   const inn = shot(16, 6.2, 70), out = shot(14.6, 7, 20); for (const n of rooms.SHINY) { const m = rooms.M[n]; m.envMap = !['dark', 'granite', 'stone', 'teak'].includes(n) ? out : inn; m.envMapIntensity = { glass: 1.3, blacktile: .3, slab: .7 }[n] ?? 1; m.needsUpdate = true; } pm.dispose(); old.forEach(t => t.dispose()); draw(); }
-function frame(now) {
+let seen = 0; function frame(now) {
   queued = false; const beat = last ? Math.min(.05, (now - last) / 1000) : .016;
   if (fly) { const k = Math.min(1, (now - fly.s) / 900), e = k * k * (3 - 2 * k); cam.position.lerpVectors(fly.p0, fly.p, e); ctl.target.lerpVectors(fly.t0, fly.t, e); cam.fov = fly.f0 + (lens() - fly.f0) * e; cam.updateProjectionMatrix(); if (look && third) pace(beat, 0, 0); if (k === 1) { fly = null; if (look) stand(); } if (look) cam.lookAt(ctl.target); else ctl.update(); draw(); }
   else if (look) {
     const dt = Math.min(.05, (now - last) / 1000), turn = has('turnL') - has('turnR'), far = Math.hypot(...push);
     const x0 = me.x, z0 = me.z, busy = me.tick(dt, yaw, { gait: third ? GAIT : undefined, ahead: has('ahead') - has('back') + push[1], side: has('right') - has('left') + push[0], run: held.has('run') || far > .93, jump: !!has('jump') }); tapped.clear();
-    yaw += turn * dt * 1.9; if (spin && !busy && !turn && !fingers.size) yaw -= dt * .13;
-    if (third) { const m = pace(dt, dt ? (me.x - x0) / dt : 0, dt ? (me.z - z0) / dt : 0), want = room(); if (busy || turn || spin) awake = now; if (back < want) back = want - back < .01 ? want : back + (want - back) * (1 - Math.exp(-5 * dt)); stand();
-      const sun = true; if (!touch && (sun || sunlit) && beats++ % 2 === 0) { stale = true; sunlit = sun; }        // his shadow moves with him, where the sun can reach
-      if (busy || turn || spin || m.busy || back < want || now - awake < 20000) draw(); }             // he keeps breathing for a while, then the picture rests
-    else if (busy || turn || spin) { stand(); draw(); }
+    yaw += turn * dt * 1.9;
+    if (third) { const m = pace(dt, dt ? (me.x - x0) / dt : 0, dt ? (me.z - z0) / dt : 0), want = room(); if (busy || turn) awake = now; if (back < want) back = want - back < .01 ? want : back + (want - back) * (1 - Math.exp(-5 * dt)); stand();
+      if (busy || turn || m.busy || back < want || held.size || fingers.size) draw(); else if (now - awake < 9000) breathe(); }             // he keeps breathing for a while, then the picture rests
+    else if (busy || turn) { stand(); draw(); }
   }
-  else if (spin) { const dt = last ? Math.min(.1, (now - last) / 1000) : 0; ctl.autoRotate = dt > 0; ctl.autoRotateSpeed = 1.25; ctl.update(dt); ctl.autoRotate = false; draw(); }
   if (swing(beat)) { stale = true; draw(); }
   { const want = brightness(); if (Math.abs(want - glow) > .004) { glow = fly || !look ? want : glow + (want - glow) * (1 - Math.exp(-3.2 * beat)); draw(); } else glow = want; renderer.toneMappingExposure = glow; }
   last = now;
-  cam.updateMatrixWorld(); hideBlocked(); placeTags();
+  cam.updateMatrixWorld(); thinOut(); hideBlocked(); placeTags();
   const f = new T.Vector3().setFromMatrixColumn(cam.matrix, 0), r = [f.x, f.z], fw = [f.z, -f.x];
   $('#needle').style.transform = `rotate(${Math.atan2(N[0] * r[0] + N[1] * r[1], N[0] * fw[0] + N[1] * fw[1])}rad)`;
   day?.follow(cam);
-  renderer.shadowMap.needsUpdate = stale; stale = !!pending;
+  if (calmly) sharp.still(); else sharp.moving(now - seen); calmly = false; seen = now;
+  shadows(stale, man.body.visible); stale = !!pending;
   renderer.render(scene, cam); if (!pending && !mirrored) mirror(); document.body.dataset.ready = pending ? '' : 'yes';
 }
 function size() {
-  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
+  const w = innerWidth, h = innerHeight; renderer.setPixelRatio(full()); sharp.reset(); renderer.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix();
   if (view) go(view, true); draw();
 }
+const joined = join(T, [world, trees, monuNow, monuLater, shed, bamboo, grey]);
+/* the house is drawn before the ground and the plants, so whatever it hides costs nothing */
+for (const g of [world, trees, shed, monuNow]) g.traverse(m => { if (m.isMesh && !m.material.transparent) m.renderOrder = m.isInstancedMesh ? 2 : [M.paddy, M.soil, M.village, M.myLand].includes(m.material) ? 3 : 1; });
 /* the slider for the time of day; when it is let go, the shiny floors and the glass are photographed again */
 day = makeDaytime({ scene, dir, sun: s, hemi, rooms, night: nightLights(SIZE, mine), changed: () => { stale = true; draw(); }, released: () => { mirrored = false; draw(); } });
 addEventListener('resize', size); size(); go('corner', true);
