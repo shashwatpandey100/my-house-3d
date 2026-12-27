@@ -137,9 +137,10 @@ export function buildHouse(T, cfg = START) {
   panel('blockwall', 2, [.75, 0, 77], [X0, CE, 77.4], [[gate[0], gate[1], 0, gate[3]]], { grain: 0 }); panel('redbrick', 2, [.75, 0, 77.4], [X0, CE, YARD], [[gate[0], gate[1], 0, gate[3]]], { grain: 0 });
   fit(true, .75, 77, X0, YARD, gate[0], gate[1], G, gate[3], 'main', {});
   const mass = (x0, z0, x1, z1, y, y0 = 0) => block('white', x0, y0, z0, x1, y, z1, { coarse: 2.5 });
-  mass(-18.5, 77, .75, 77.7, 15); mass(-18.5, 77.7, -17.8, 98.3, 15); mass(-18.5, 98.3, -17.8, 109.5, HIGH); mass(-17.8, 108.8, -4.1, 109.5, HIGH); mass(-4.1, 108.8, 12.25, 109.5, 15);
-  panel('redbrick', 2, [-17.8, G - .3, 77.7], [.75, 15, YARD], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, YARD], [-17.75, 15, 98.3], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, 98.3], [-17.75, HIGH, 108.8], [], { free: 1, grain: 0 }); panel('redbrick', 2, [-17.75, G - .3, 108.75], [-4.1, HIGH, 108.8], [], { free: 1, grain: 0 });
-  for (const [a, c, b, e, y] of [[-18.56, 76.94, .81, 77.81, 15], [-18.56, 77.81, -17.69, 98.24, 15], [-18.56, 98.24, -17.69, 109.56, HIGH], [-17.69, 108.69, -4.04, 109.56, HIGH], [-4.04, 108.69, 12.25, 109.56, 15], [.75, 76.94, XB, 77.81, CE]].filter(w => !covered || w[4] === HIGH || w[0] === -4.04)) block('plinth', a, y, c, b, y + .16, e, { free: 1, thin: 1, coarse: 3 });
+  const BX = covered ? -4.25 : -4.1, BI = covered ? -4.5 : -4.1;      // end of the high back wall and of its bricks: with the roof on they end in the wall beside the stairs, as one flat face
+  mass(-18.5, 77, .75, 77.7, 15); mass(-18.5, 77.7, -17.8, 98.3, 15); mass(-18.5, 98.3, -17.8, 109.5, HIGH); mass(-17.8, 108.8, BX, 109.5, HIGH); mass(BX, 108.8, 12.25, 109.5, 15);
+  panel('redbrick', 2, [-17.8, G - .3, 77.7], [.75, 15, YARD], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, YARD], [-17.75, 15, 98.3], [], { free: 1, grain: 0 }); panel('redbrick', 0, [-17.8, G - .3, 98.3], [-17.75, HIGH, 108.8], [], { free: 1, grain: 0 }); panel('redbrick', 2, [-17.75, G - .3, 108.75], [BI, HIGH, 108.8], [], { free: 1, grain: 0 });
+  for (const [a, c, b, e, y] of [[-18.56, 76.94, .81, 77.81, 15], [-18.56, 77.81, -17.69, 98.24, 15], [-18.56, 98.24, -17.69, 109.56, HIGH], [-17.69, 108.69, BX + .06, 109.56, HIGH], [BX + .06, 108.69, 12.25, 109.56, 15], [.75, 76.94, XB, 77.81, CE]].filter(w => !covered || w[4] === HIGH || w[0] === BX + .06)) block('plinth', a, y, c, b, y + .16, e, { free: 1, thin: 1, coarse: 3 });
 
   /* ----- L-shaped stairs of 23 steps, 6.8 inches each, in the far corner: up along Golu's wall, turn, on along the back wall and onto the roof of the
      dining place, which is level with the roof of the house. Open teak steps on black steel; the lowest step is a stone block ----- */
@@ -166,10 +167,12 @@ export function buildHouse(T, cfg = START) {
 
   /* ----- glass over the stairs: one big sheet from Golu's wall to the dining roof, black steel with teak slats under it, so the sun draws stripes on the
      brick. It rests on the two high walls and the dining roof, so no post stands in the courtyard; the rest of the courtyard has no roof ----- */
-  const gx = -4.3, gz = 98.9, k = { ...up, detail: 1, grain: 0 };
+  const gx = covered ? -4.5 : -4.3, ge = covered ? gx : gx + .12, gz = 98.9, k = { ...up, detail: 1, grain: 0 };
   trim('glass', -17.7, HIGH - .06, gz, gx, HIGH, 108.7, { ...up, grain: 0 }); for (let i = 1; i < 15; i++) { const x = -17.7 + (gx + 17.7) * i / 15; block('teak', x - .07, HIGH - .62, gz, x + .07, HIGH - .08, 108.7, { ...up, detail: 1, grain: 1, free: 1 }); }
-  for (const [a, c, b, e] of [[-17.75, gz - .12, gx + .12, gz + .12], [gx - .12, gz + .12, gx + .12, 108.75], [-17.75, 103.7, gx - .12, 103.9]]) block('iron', a, HIGH - .85, c, b, c === 103.7 ? HIGH - .62 : HIGH + .04, e, { ...k, free: 1 });
-  block('iron', gx - .12, RT + 3.12, gz + .1, gx + .12, HIGH - .85, gz + .34, k);
+  /* with the roof over the courtyard the glass lies on the white wall beside the stairs; without it a steel beam and a post carry that side */
+  for (const [a, c, b, e] of [[-17.75, gz - .12, ge, gz + .12], ...(covered ? [] : [[gx - .12, gz + .12, gx + .12, 108.75]]), [-17.75, 103.7, covered ? gx : gx - .12, 103.9]]) block('iron', a, HIGH - .85, c, b, c === 103.7 ? HIGH - .62 : HIGH + .04, e, { ...k, free: 1 });
+  if (!covered) block('iron', gx - .12, RT + 3.12, gz + .1, gx + .12, HIGH - .85, gz + .34, k);
+  else { block('white', gx, HIGH - .5, 98.78, gx + .25, HIGH, 108.8, up); block('plinth', gx - .06, HIGH, 98.78, gx + .31, HIGH + .16, 108.69, { ...up, free: 1, thin: 1, coarse: 3 }); }
 
   /* ----- the big glass in the roof: a low black steel rim, bars across, and it carries your weight ----- */
   if (SKY) { const [x0, x1, z0, z1] = SKY, q = { ...up, grain: 0 };
@@ -192,7 +195,7 @@ export function buildHouse(T, cfg = START) {
     high(2, 77, .75, .75, X0, CE);                                                 // over the big gate; the balcony stops against it
     high(0, X0, .4, 77, BACK + .25, RT, [80, BACK - 2]);                           // towards the roof of the house
     high(2, BACK, .25, XS + .25, X0, RT, [-2.5, X0 - 2]);                          // back, towards the terrace
-    { const s = S1 + .5, e = ZB - .55; high(0, XS, .25, BACK, ZB, RT, null, [[s, e, RT, RT + 7]]); fit(false, XS, BACK, XS + .25, ZB, s, e, RT, RT + 7, 'door', { into: 1, hinge: 1, roof: 1 }); }      // beside the stairs, with the door to the terrace
+    { const s = S1 + .5, e = ZB - .55; high(0, XS, .25, BACK, ZB + .05, RT, null, [[s, e, RT, RT + 7]]); fit(false, XS, BACK, XS + .25, ZB, s, e, RT, RT + 7, 'door', { into: 1, hinge: 1, roof: 1 }); }      // beside the stairs, with the door to the terrace
     for (const x of [-17.75 + sg + sw + sg / 2, -17.75 + 2 * (sg + sw) + sg / 2]) for (const z of [82, 87, BACK - 4]) lamps.push([x, T0 - .01, z, 1]);
   }
 
